@@ -139,6 +139,18 @@ Deno.serve(async (request: Request) => {
       apiKey: Deno.env.get('GROQ_API_KEY'),
       model: Deno.env.get('GROQ_MODEL'),
     },
+    onProviderError: ({ status, category, providerType, providerCode, providerParam }) => {
+      console.log(
+        JSON.stringify({
+          event: 'groq_provider_error',
+          httpStatus: status,
+          category,
+          ...(providerType ? { providerType } : {}),
+          ...(providerCode ? { providerCode } : {}),
+          ...(providerParam ? { providerParam } : {}),
+        }),
+      )
+    },
   })
 
   console.log(

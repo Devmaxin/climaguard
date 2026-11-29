@@ -714,11 +714,87 @@ export function parseBriefContent(content: string): ParsedBrief | null {
 /* Orchestration                                                        */
 /* ------------------------------------------------------------------ */
 
+export type ProviderErrorCategory = 'auth' | 'request' | 'not-found' | 'server' | 'other'
+
+export type ProviderErrorInfo = {
+  status: number
+  category: ProviderErrorCategory
+  providerType?: string
+  providerCode?: string
+  providerParam?: string
+}
+
 export type GenerateBriefParams = {
   assessment: RiskAssessment
   env: GroqEnv
   transport?: GroqTransport
   timeoutMs?: number
+  onProviderError?: (info: ProviderErrorInfo) => void
+}
+
+function providerErrorCategory(status: number): ProviderErrorCategory {
+  if (status === 401 || status === 403) return 'auth'
+  if (status === 404) return 'not-found'
+  if (status >= 400 && status < 500) return 'request'
+  if (status >= 500 && status < 600) return 'server'
+  return 'other'
+}
+
+const PROVIDER_ERROR_TYPES = new Set([
+  'invalid_request_error',
+  'authentication_error',
+  'permission_error',
+  'not_found_error',
+  'rate_limit_error',
+  'internal_server_error',
+  'api_error',
+])
+
+const PROVIDER_ERROR_CODES = new Set([
+  'invalid_value',
+  'invalid_request',
+  'missing_required_parameter',
+  'unknown_parameter',
+  'unsupported_value',
+])
+
+const PROVIDER_ERROR_PARAMS = new Set([
+  'max_tokens',
+  'messages',
+  'model',
+  'response_format',
+  'temperature',
+])
+
+function allowlisted(value: unknown, allowed: ReadonlySet<string>): string | undefined {
+  return typeof value === 'string' && allowed.has(value) ? value : undefined
+}
+
+async function providerErrorInfo(response: GroqResponseLike): Promise<ProviderErrorInfo> {
+  const info: ProviderErrorInfo = {
+    status: response.status,
+    category: providerErrorCategory(response.status),
+  }
+
+  try {
+    const payload = await response.json()
+    if (typeof payload !== 'object' || payload === null) return info
+
+    const error = (payload as Record<string, unknown>).error
+    if (typeof error !== 'object' || error === null) return info
+
+    const providerType = allowlisted((error as Record<string, unknown>).type, PROVIDER_ERROR_TYPES)
+    const providerCode = allowlisted((error as Record<string, unknown>).code, PROVIDER_ERROR_CODES)
+    const providerParam = allowlisted((error as Record<string, unknown>).param, PROVIDER_ERROR_PARAMS)
+
+    if (providerType !== undefined) info.providerType = providerType
+    if (providerCode !== undefined) info.providerCode = providerCode
+    if (providerParam !== undefined) info.providerParam = providerParam
+  } catch {
+    // An unparseable body still leaves the status and category available.
+  }
+
+  return info
 }
 
 function deterministicFallback(assessment: RiskAssessment, reason: BriefFallbackReason): DailyBrief {
@@ -735,6 +811,7 @@ export async function generateBrief({
   env,
   transport = ((url, init) => fetch(url, init)) as GroqTransport,
   timeoutMs = 8000,
+  onProviderError,
 }: GenerateBriefParams): Promise<DailyBrief> {
   const apiKey = env.apiKey?.trim()
   const model = env.model?.trim()
@@ -755,7 +832,10 @@ export async function generateBrief({
   }
 
   if (response.status === 429) return deterministicFallback(assessment, 'rate-limited')
-  if (!response.ok) return deterministicFallback(assessment, 'provider-error')
+  if (!response.ok) {
+    if (onProviderError) onProviderError(await providerErrorInfo(response))
+    return deterministicFallback(assessment, 'provider-error')
+  }
 
   let payload: unknown
   try {

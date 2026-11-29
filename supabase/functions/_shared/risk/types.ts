@@ -47,8 +47,9 @@ export const HAZARD_ORDER: HazardInterest[] = [
  * `incomplete` — fresh, but at least one input variable has fewer samples in
  *   the window than the data grid implies. Evidence is still reported; any
  *   classification that depends on the thin variable is withheld.
- * `stale` — the stored run is older than `staleAfterHours`. Evidence is
- *   reported as historical, and no classification is emitted.
+ * `stale` — the stored run is at least `staleAfterHours` old, unparseable or
+ *   in the future. Evidence is reported as historical, and no classification
+ *   is emitted.
  * `no-data` — nothing has been ingested for this city.
  */
 export type RiskAssessmentStatus = 'ready' | 'incomplete' | 'stale' | 'no-data'

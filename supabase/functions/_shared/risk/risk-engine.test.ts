@@ -113,6 +113,20 @@ describe('status', () => {
     )
   })
 
+  it('is ready when the stored run is 17 hours old', () => {
+    const reference = new Date(NOW.getTime() - 17 * HOUR).toISOString()
+    const assessment = assessRisk('lagos', snapshot({ referenceTime: reference }), { now: NOW })
+
+    assert.equal(assessment.status, 'ready')
+  })
+
+  it('is stale when the stored run is 18 hours old', () => {
+    const reference = new Date(NOW.getTime() - 18 * HOUR).toISOString()
+    const assessment = assessRisk('lagos', snapshot({ referenceTime: reference }), { now: NOW })
+
+    assert.equal(assessment.status, 'stale')
+  })
+
   it('is stale when the stored run is older than the threshold', () => {
     const staleAt = new Date(NOW.getTime() - 20 * HOUR).toISOString()
     const assessment = assessRisk('lagos', snapshot({ referenceTime: staleAt }), { now: NOW })

@@ -15,6 +15,7 @@ import {
   type ForecastRow,
   type GroqRequestInit,
   type GroqResponseLike,
+  type ProviderErrorInfo,
 } from './brief-core.ts'
 
 const NOW = new Date('2026-11-25T10:00:00.000Z')
@@ -220,6 +221,209 @@ describe('groq handling', () => {
     const brief = await generateBrief({ assessment, env: ENV, transport })
 
     assert.equal(brief.fallbackReason, 'provider-error')
+  })
+
+  it('reports the HTTP status and sanitized category of a provider error', async () => {
+    const cases = [
+      { status: 400, category: 'request' },
+      { status: 401, category: 'auth' },
+      { status: 403, category: 'auth' },
+      { status: 404, category: 'not-found' },
+      { status: 503, category: 'server' },
+    ] as const
+
+    for (const expected of cases) {
+      const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+      const { transport } = transportReturning(groqResponse('', expected.status))
+      const errors: ProviderErrorInfo[] = []
+
+      const brief = await generateBrief({
+        assessment,
+        env: ENV,
+        transport,
+        onProviderError: (info) => errors.push(info),
+      })
+
+      assert.equal(brief.source, 'deterministic')
+      assert.equal(brief.fallbackReason, 'provider-error')
+      assert.deepEqual(errors, [{ status: expected.status, category: expected.category }])
+    }
+  })
+
+  it('reports validated provider metadata but never the provider message', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'echoed prompt and sk-should-never-be-logged'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'max_tokens', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'max_tokens',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
+  it('keeps the status and category when the provider error body cannot be parsed', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const bodies: Array<() => Promise<unknown>> = [
+      async () => {
+        throw new SyntaxError('not json')
+      },
+      async () => 'not json',
+      async () => null,
+      async () => ({ error: 'not an object' }),
+    ]
+
+    for (const json of bodies) {
+      const transport = async () => ({ ok: false, status: 400, json })
+      const errors: ProviderErrorInfo[] = []
+
+      const brief = await generateBrief({
+        assessment,
+        env: ENV,
+        transport,
+        onProviderError: (info) => errors.push(info),
+      })
+
+      assert.equal(brief.fallbackReason, 'provider-error')
+      assert.deepEqual(errors, [{ status: 400, category: 'request' }])
+    }
+  })
+
+  it('omits missing, non-string, oversized and malformed provider metadata', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const cases = [
+      {
+        error: { type: 123, code: 'a'.repeat(65), param: 'max_tokens' },
+        expected: { providerParam: 'max_tokens' },
+      },
+      {
+        error: { type: 'invalid request', code: 'ok_code', param: ['max_tokens'] },
+        expected: {},
+      },
+      { error: {}, expected: {} },
+    ]
+
+    for (const { error, expected } of cases) {
+      const transport = async () => ({ ok: false, status: 400, json: async () => ({ error }) })
+      const errors: ProviderErrorInfo[] = []
+
+      await generateBrief({
+        assessment,
+        env: ENV,
+        transport,
+        onProviderError: (info) => errors.push(info),
+      })
+
+      assert.deepEqual(errors, [{ status: 400, category: 'request', ...expected }])
+    }
+  })
+
+  it('reports only allowlisted provider metadata', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const cases = [
+      {
+        error: { type: 'invalid_request_error' },
+        expected: { providerType: 'invalid_request_error' },
+      },
+      {
+        error: { code: 'invalid_value' },
+        expected: { providerCode: 'invalid_value' },
+      },
+      {
+        error: { param: 'max_tokens' },
+        expected: { providerParam: 'max_tokens' },
+      },
+      {
+        error: { type: 'rate_limit_error', code: 'unsupported_value', param: 'temperature' },
+        expected: {
+          providerType: 'rate_limit_error',
+          providerCode: 'unsupported_value',
+          providerParam: 'temperature',
+        },
+      },
+    ]
+
+    for (const { error, expected } of cases) {
+      const transport = async () => ({ ok: false, status: 400, json: async () => ({ error }) })
+      const errors: ProviderErrorInfo[] = []
+
+      await generateBrief({
+        assessment,
+        env: ENV,
+        transport,
+        onProviderError: (info) => errors.push(info),
+      })
+
+      assert.deepEqual(errors, [{ status: 400, category: 'request', ...expected }])
+    }
+  })
+
+  it('drops credential-like and other unexpected provider metadata', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const cases = [
+      { type: 'sk_live_51Habc', code: 'sk_live_51Habc', param: 'authorization' },
+      { type: 'not_allowed', code: 'unknown_code', param: 'api_key' },
+      { type: 'INVALID_REQUEST_ERROR', code: 'INVALID_VALUE', param: 'Authorization' },
+    ]
+
+    for (const error of cases) {
+      const transport = async () => ({ ok: false, status: 400, json: async () => ({ error }) })
+      const errors: ProviderErrorInfo[] = []
+
+      await generateBrief({
+        assessment,
+        env: ENV,
+        transport,
+        onProviderError: (info) => errors.push(info),
+      })
+
+      assert.deepEqual(errors, [{ status: 400, category: 'request' }])
+    }
+  })
+
+  it('does not report a provider error on success, rate limit, timeout or network failure', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const errors: ProviderErrorInfo[] = []
+    const onProviderError = (info: ProviderErrorInfo) => errors.push(info)
+
+    const success = transportReturning(groqResponse(VALID_CONTENT))
+    await generateBrief({ assessment, env: ENV, transport: success.transport, onProviderError })
+
+    const rateLimited = transportReturning(groqResponse('', 429))
+    await generateBrief({ assessment, env: ENV, transport: rateLimited.transport, onProviderError })
+
+    const timeout = async () => {
+      const error = new Error('aborted')
+      error.name = 'TimeoutError'
+      throw error
+    }
+    await generateBrief({ assessment, env: ENV, transport: timeout, onProviderError })
+
+    const networkFailure = async () => {
+      throw new Error('connection reset')
+    }
+    await generateBrief({ assessment, env: ENV, transport: networkFailure, onProviderError })
+
+    assert.deepEqual(errors, [])
   })
 
   it('falls back on a timeout', async () => {

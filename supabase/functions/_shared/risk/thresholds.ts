@@ -35,9 +35,11 @@ export type RiskThresholds = {
   /** Length of the forward window every evidence figure is computed over. */
   windowHours: number
   /**
-   * A forecast older than this is treated as stale and no classification is
-   * emitted. Mirrors STALE_AFTER_HOURS in `@/lib/climate/climate-api`; it is
-   * restated here so this module stays free of application imports.
+   * A forecast this old is treated as stale and no classification is emitted.
+   * Mirrors STALE_AFTER_HOURS in `@/lib/climate/climate-api`; it is restated
+   * here so this module stays free of application imports. ECMWF publishes
+   * 7-9 hours after a run and ingestion checks about every six hours, so a
+   * healthy run can be almost sixteen hours old before its replacement lands.
    */
   staleAfterHours: number
   wind: {
@@ -51,7 +53,7 @@ export type RiskThresholds = {
 export const DEFAULT_THRESHOLDS: RiskThresholds = {
   stepHours: 3,
   windowHours: 24,
-  staleAfterHours: 12,
+  staleAfterHours: 18,
   wind: {
     source: 'WMO Beaufort wind scale (10 m sustained wind)',
     notableFromBeaufort: 6,

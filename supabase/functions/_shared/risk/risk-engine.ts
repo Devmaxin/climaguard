@@ -87,7 +87,7 @@ function statusOf(
   const reference = Date.parse(snapshot.referenceTime)
   if (!Number.isFinite(reference)) return 'stale'
   if (reference - now > REFERENCE_FUTURE_TOLERANCE_MS) return 'stale'
-  if (now - reference > thresholds.staleAfterHours * 60 * 60 * 1000) return 'stale'
+  if (now - reference >= thresholds.staleAfterHours * 60 * 60 * 1000) return 'stale'
 
   // Only the variables a verdict depends on decide completeness.
   const required: ClimateVariable[] = ['temperature_2m', 'wind_speed', 'precipitation']

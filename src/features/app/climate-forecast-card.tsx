@@ -44,6 +44,33 @@ function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { weekday: 'short' })
 }
 
+/** The model run in the reader's own time zone, including the date. */
+function formatReference(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return 'unknown time'
+
+  return date.toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/** Whole hours since the model run, or null when that cannot be measured. */
+function forecastAge(iso: string, now: number): string | null {
+  const reference = Date.parse(iso)
+  if (!Number.isFinite(reference) || reference > now) return null
+
+  const minutes = Math.floor((now - reference) / 60_000)
+  if (minutes < 60) return `${Math.max(minutes, 1)} min`
+
+  const hours = Math.floor(minutes / 60)
+  if (hours < 48) return `${hours} h`
+
+  return `${Math.floor(hours / 24)} days`
+}
+
 /** Precipitation is shown per interval; it is never a probability. */
 function precipitationLabel(point: ClimatePoint | null): string {
   if (!point) return '—'
@@ -88,6 +115,11 @@ function ClimateForecastCard({ cityKey, cityName }: { cityKey: CityKey; cityName
   const status: Status =
     entry && entry.cityKey === cityKey ? entry.value : { kind: 'loading' }
 
+  const snapshot = status.kind === 'ready' ? status.snapshot : null
+  const now = Date.now()
+  const stale = snapshot ? isStale(snapshot.referenceTime, now) : false
+  const age = snapshot ? forecastAge(snapshot.referenceTime, now) : null
+
   return (
     <Card className="mt-4 rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -98,18 +130,27 @@ function ClimateForecastCard({ cityKey, cityName }: { cityKey: CityKey; cityName
           </h2>
         </div>
 
-        {status.kind === 'ready' ? (
+        {snapshot ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="outline">Model run {formatTime(status.snapshot.referenceTime)}</Badge>
-            {isStale(status.snapshot.referenceTime) ? (
-              <Badge variant="outline">
-                <AlertTriangle aria-hidden="true" className="size-3" />
-                Stale
-              </Badge>
-            ) : null}
+            <Badge variant="outline">Model run {formatReference(snapshot.referenceTime)}</Badge>
+            {age ? <Badge variant="outline">{age} old</Badge> : null}
           </div>
         ) : null}
       </div>
+
+      {snapshot && stale ? (
+        <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-heat/30 bg-heat/[0.07] px-3.5 py-3">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-heat-ink" />
+          <p className="text-xs leading-relaxed text-fog">
+            {age
+              ? `This forecast run is ${age} old. `
+              : 'This forecast run has a future or unreadable timestamp, so its age cannot be shown. '}
+            ECMWF publishes each model run several hours after it starts, and ClimaGuard checks for
+            a newer one about every six hours, so a gap of a few hours is normal. These are the
+            newest figures available; treat them as less certain until the next update.
+          </p>
+        </div>
+      ) : null}
 
       {status.kind === 'loading' ? (
         <p className="mt-4 flex items-center gap-2 text-sm text-fog" role="status">
