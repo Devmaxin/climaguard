@@ -20,23 +20,50 @@ const hazardOptions: {
   label: string
   description: string
   icon: typeof Droplets
+  assessed: boolean
 }[] = [
   {
     value: 'flood',
     label: 'Flood',
     description: 'Flash flooding and standing water',
     icon: Droplets,
+    assessed: false,
   },
-  { value: 'heat', label: 'Heat', description: 'High heat and humidity stress', icon: ThermometerSun },
+  {
+    value: 'heat',
+    label: 'Heat',
+    description: 'High heat and humidity stress',
+    icon: ThermometerSun,
+    assessed: false,
+  },
   {
     value: 'storm',
-    label: 'Storms',
-    description: 'Heavy rain, wind and thunder',
+    label: 'Wind and storms',
+    description: 'Strong wind risk, classified on the Beaufort scale',
     icon: CloudLightning,
+    assessed: true,
   },
-  { value: 'air_quality', label: 'Air quality', description: 'Pollution and haze', icon: Wind },
-  { value: 'drought', label: 'Drought', description: 'Sustained dry conditions', icon: Sun },
-  { value: 'coastal', label: 'Coastal risks', description: 'Surge and shoreline change', icon: Waves },
+  {
+    value: 'air_quality',
+    label: 'Air quality',
+    description: 'Pollution and haze',
+    icon: Wind,
+    assessed: false,
+  },
+  {
+    value: 'drought',
+    label: 'Drought',
+    description: 'Sustained dry conditions',
+    icon: Sun,
+    assessed: false,
+  },
+  {
+    value: 'coastal',
+    label: 'Coastal risks',
+    description: 'Surge and shoreline change',
+    icon: Waves,
+    assessed: false,
+  },
 ]
 
 const digestOptions: { value: DigestFrequency; label: string; description: string }[] = [
@@ -113,8 +140,9 @@ function PreferencesStep({ draft, onToggleHazard, onChange }: PreferencesStepPro
     <div className="flex flex-col gap-8">
       <fieldset>
         <legend className="text-sm font-medium text-foreground">Hazards you care about</legend>
-        <p className="mt-1 text-xs leading-relaxed text-fog">
-          These shape what your dashboard surfaces first. Choose as many as you like.
+        <p className="mt-1 text-sm leading-relaxed text-fog">
+          Wind risk is the only hazard assessed today. Other interests are saved for future
+          coverage and shown as “not yet assessed” on your dashboard.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -151,7 +179,18 @@ function PreferencesStep({ draft, onToggleHazard, onChange }: PreferencesStepPro
                   <Icon aria-hidden="true" className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-foreground">{hazard.label}</span>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="block text-sm font-medium text-foreground">{hazard.label}</span>
+                    {hazard.assessed ? (
+                      <span className="rounded-full border border-lime/30 bg-lime/10 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.1em] text-lime-ink">
+                        Assessed
+                      </span>
+                    ) : (
+                      <span className="rounded-full border border-hairline bg-veil px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.1em] text-haze">
+                        Not yet assessed
+                      </span>
+                    )}
+                  </span>
                   <span className="mt-0.5 block text-xs leading-relaxed text-fog">
                     {hazard.description}
                   </span>

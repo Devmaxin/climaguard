@@ -16,6 +16,7 @@ import { DesignSystemPage } from '@/features/design-system/design-system-page'
 import { RouteErrorPage } from '@/features/errors/route-error-page'
 import { HomePage } from '@/features/home/home-page'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
+import { ReceiptViewerPage } from '@/features/receipts/receipt-viewer-page'
 
 const router = createBrowserRouter([
   {
@@ -30,6 +31,10 @@ const router = createBrowserRouter([
       {
         path: 'system',
         element: <DesignSystemPage />,
+      },
+      {
+        path: 'receipts',
+        element: <ReceiptViewerPage />,
       },
       {
         element: <RequireAuth />,

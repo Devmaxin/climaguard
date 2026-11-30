@@ -1,10 +1,10 @@
 import {
-  BellRing,
-  BarChart3,
   Clock3,
-  HeartPulse,
-  Lightbulb,
+  Database,
+  ListChecks,
   MapPinned,
+  ShieldCheck,
+  Wind,
 } from 'lucide-react'
 
 import { Container } from '@/components/layout/container'
@@ -13,39 +13,39 @@ import { SectionHeading } from '@/components/ui/section-heading'
 const capabilities = [
 {
 icon: Clock3,
-title: 'Daily climate intelligence',
+title: 'A daily weather brief',
 description:
-'A clear, readable brief for the day ahead instead of a wall of raw numbers.',
+'A short, source-labelled brief for the day ahead, built from the stored ECMWF forecast.',
 },
 {
-icon: BellRing,
-title: 'Multi-hazard alerts',
+icon: Wind,
+title: 'Wind risk, in plain language',
 description:
-'Heat, heavy rainfall and flood-risk information presented with context and severity.',
+'Wind is the only hazard classified today, against the published WMO Beaufort scale, and every verdict names the threshold it crossed.',
 },
 {
-icon: HeartPulse,
-title: 'Personalized actions',
+icon: ListChecks,
+title: 'One practical next step',
 description:
-'Before, during and after guidance shaped around the risks that matter to you.',
+'Each brief suggests the next useful action, taken from the same assessment as the verdict.',
 },
 {
-icon: Lightbulb,
-title: 'Risk explanations',
+icon: ShieldCheck,
+title: 'Honest about gaps',
 description:
-'Plain-language explanations of why a risk was raised and what it could affect.',
+'Flood, heat, air quality, drought and coastal risk are marked not yet assessed, never guessed.',
 },
 {
 icon: MapPinned,
-title: 'Location awareness',
+title: 'Three launch cities',
 description:
-'Risk visibility for the places you care about, from a home to a portfolio of sites.',
+'Lagos, Metro Manila and Dhaka, each with its own stored forecast, freshness state and wind verdict.',
 },
 {
-icon: BarChart3,
-title: 'Business intelligence',
+icon: Database,
+title: 'Traceable data',
 description:
-'Operational summaries that help teams prepare, communicate and adjust.',
+'Every brief carries its model run, source and licence, available under “How this was assessed”.',
 },
 ] as const
 
@@ -60,7 +60,7 @@ function SolutionSection() {
           id="solution-heading"
           eyebrow="The solution"
           title="Intelligence you can act on."
-          description="ClimaGuard connects trusted climate information to practical guidance — so preparation starts before the alert becomes urgent."
+          description="ClimaGuard turns a stored weather forecast into a clear wind verdict, one practical action and the evidence behind them — without claiming hazards it cannot assess."
         />
 
         <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-3">

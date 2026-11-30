@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   AccountError,
   fetchAccount,
+  setPrimaryLocation,
   type Preferences,
   type Profile,
   type SavedLocation,
@@ -91,6 +92,38 @@ function AccountProvider({ children }: { children: ReactNode }) {
     await load(userId)
   }, [userId, load])
 
+  // Changing the primary location is a small, owned mutation: the RPC decides
+  // success, then only the reference data this provider holds is re-labelled.
+  // A full refresh would re-mount the dashboard behind its loading guard.
+  const setPrimary = useCallback(
+    async (locationId: string) => {
+      if (!userId) {
+        throw new AccountError('Your session has expired. Sign in again to continue.', true)
+      }
+
+      await setPrimaryLocation(locationId)
+
+      setState((previous) => {
+        if (previous.ownerId !== userId) return previous
+
+        const found = previous.account.locations.some((location) => location.id === locationId)
+        if (!found) return previous
+
+        return {
+          ...previous,
+          account: {
+            ...previous.account,
+            locations: previous.account.locations.map((location) => ({
+              ...location,
+              is_primary: location.id === locationId,
+            })),
+          },
+        }
+      })
+    },
+    [userId],
+  )
+
   // Anything belonging to a signed-out or different account reads as idle, so
   // a stale account never leaks into the guards for a frame.
   const current = authStatus === 'authenticated' && userId === state.ownerId ? state : IDLE_STATE
@@ -103,8 +136,9 @@ function AccountProvider({ children }: { children: ReactNode }) {
       locations: current.account.locations,
       error: current.error,
       refresh,
+      setPrimary,
     }),
-    [current, refresh],
+    [current, refresh, setPrimary],
   )
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>

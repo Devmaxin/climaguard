@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 const heroNotes = [
   { icon: Accessibility, label: 'Accessible by default' },
   { icon: Smartphone, label: 'Mobile-first' },
-  { icon: CloudSun, label: 'Live ECMWF forecast data' },
+  { icon: CloudSun, label: 'Freshness-checked ECMWF forecasts' },
 ] as const
 
 function HeroSection() {
@@ -27,7 +27,7 @@ function HeroSection() {
               aria-hidden="true"
               className="size-1.5 rounded-full bg-cyan"
             />
-            Climate intelligence · Live forecast data
+            Three launch cities · Wind risk
           </Badge>
 
           <h1
@@ -41,17 +41,18 @@ function HeroSection() {
           </h1>
 
           <p className="mt-6 max-w-xl text-base leading-relaxed text-fog sm:text-lg">
-            ClimaGuard turns climate and weather information into clear risks,
-            practical actions and daily intelligence for the places you care
-            about. Understand what matters, who it affects and what to do next.
+            ClimaGuard turns stored ECMWF forecasts into clear wind risk,
+            practical actions and a daily brief for Lagos, Metro Manila and
+            Dhaka. Understand what matters, what is not assessed, and what to do
+            next.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button asChild size="lg">
-              <a href="#use-cases">
+              <Link to="/signup">
                 Get Started
                 <ArrowRight aria-hidden="true" />
-              </a>
+              </Link>
             </Button>
             <Button asChild size="lg" variant="secondary">
               <Link to="/#how-it-works">How it works</Link>

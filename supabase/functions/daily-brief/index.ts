@@ -29,7 +29,15 @@ import {
   type ForecastRow,
 } from './brief-core.ts'
 import { corsHeaders, resolveOrigin } from './cors.ts'
+import { maybeRecordDecision, type ReceiptAttempt } from '../_shared/policy/receipt-client.ts'
+import { ReceiptRateLimiter } from '../_shared/policy/receipt-protocol.ts'
+import { evaluateWindCheck, isTapeoutEnabled, unavailableEvidence } from '../_shared/tapeout/check.ts'
+import type { TapeoutEvidence } from '../_shared/tapeout/comparator.ts'
 import type { CityKey } from '../../../src/lib/supabase/database.types.ts'
+
+// Best-effort per-isolate protection. A durable limit must also live in the
+// relayer, because Edge isolates are not shared and may be recycled.
+const receiptRateLimiter = new ReceiptRateLimiter(5, 60_000)
 
 const FORECAST_SELECT =
   'variable, unit, value, valid_time, forecast_step, forecast_reference_time, fetched_at, source, source_licence'
@@ -133,6 +141,60 @@ Deno.serve(async (request: Request) => {
     hazards: hazardsFrom(preferences),
   })
 
+  // Disabled unless CLIMAGUARD_RECEIPTS_ENABLED is exactly `true`. The call is
+  // deliberately not part of the response: a receipt outage must not change
+  // the deterministic brief, and Phase 1 must not activate a recorder.
+  // A receipt problem — protocol bug, relayer outage, RPC failure — must never
+  // take the ordinary brief down with it. The deterministic assessment above
+  // is already complete and is what the response carries.
+  let receipt: ReceiptAttempt
+  try {
+    receipt = await maybeRecordDecision(
+      assessment,
+      {
+        CLIMAGUARD_RECEIPTS_ENABLED: Deno.env.get('CLIMAGUARD_RECEIPTS_ENABLED'),
+        CLIMAGUARD_RECEIPTS_RELAYER_URL: Deno.env.get('CLIMAGUARD_RECEIPTS_RELAYER_URL'),
+        CLIMAGUARD_RECEIPTS_HMAC_SECRET: Deno.env.get('CLIMAGUARD_RECEIPTS_HMAC_SECRET'),
+        CLIMAGUARD_RECEIPTS_PROCESSOR: Deno.env.get('CLIMAGUARD_RECEIPTS_PROCESSOR'),
+        CLIMAGUARD_RECEIPTS_CIRCUIT_ID: Deno.env.get('CLIMAGUARD_RECEIPTS_CIRCUIT_ID'),
+        CLIMAGUARD_RECEIPTS_CONTRACT: Deno.env.get('CLIMAGUARD_RECEIPTS_CONTRACT'),
+        CLIMAGUARD_RECEIPTS_RPC_URL: Deno.env.get('CLIMAGUARD_RECEIPTS_RPC_URL'),
+        CLIMAGUARD_RECEIPTS_TIMEOUT_MS: Deno.env.get('CLIMAGUARD_RECEIPTS_TIMEOUT_MS'),
+      },
+      fetch,
+      {
+        rateLimitKey: userId,
+        rateLimiter: receiptRateLimiter,
+      },
+    )
+  } catch {
+    receipt = { status: 'error', code: 'unexpected' }
+  }
+
+  if (receipt.status !== 'disabled') {
+    console.log(
+      JSON.stringify({
+        event: 'decision_receipt',
+        status: receipt.status,
+        ...(receipt.status === 'submitted' ? { transactionState: receipt.transactionState } : {}),
+      }),
+    )
+  }
+
+  // Zero-cost TapeOut cross-check: a read-only `eth_call` against an existing
+  // circuit on X Layer. It is started here so it overlaps the model call rather
+  // than adding to the reader's wait, it is bounded by one strict 3 s deadline,
+  // and it never feeds back into the assessment or the brief text. Opt-in only:
+  // anything other than the exact string `true` disables it, and a disabled
+  // check reports `disabled` rather than any kind of success.
+  const tapeoutEnabled = isTapeoutEnabled(Deno.env.get('CLIMAGUARD_TAPEOUT_ENABLED'))
+
+  const tapeoutPending = evaluateWindCheck(assessment, {
+    enabled: tapeoutEnabled,
+    rpcUrl: Deno.env.get('CLIMAGUARD_TAPEOUT_RPC_URL') || undefined,
+    deadlineMs: Number(Deno.env.get('CLIMAGUARD_TAPEOUT_DEADLINE_MS')) || undefined,
+  }).catch(() => unavailableEvidence('internal-error'))
+
   const brief: DailyBrief = await generateBrief({
     assessment,
     env: {
@@ -153,6 +215,19 @@ Deno.serve(async (request: Request) => {
     },
   })
 
+  const tapeout: TapeoutEvidence = await tapeoutPending
+
+  if (tapeout.status !== 'disabled' && tapeout.status !== 'not_eligible') {
+    console.log(
+      JSON.stringify({
+        event: 'tapeout_check',
+        status: tapeout.status,
+        reason: tapeout.reason ?? null,
+        blockNumber: tapeout.blockNumber,
+      }),
+    )
+  }
+
   console.log(
     JSON.stringify({
       event: 'daily_brief',
@@ -163,5 +238,5 @@ Deno.serve(async (request: Request) => {
     }),
   )
 
-  return json({ brief, assessment }, 200, origin)
+  return json({ brief, assessment, tapeout }, 200, origin)
 })

@@ -51,7 +51,7 @@ isActive && 'text-foreground',
 
 <div className="flex shrink-0 items-center gap-2">
 <span className="hidden rounded-full border border-hairline bg-veil px-3 py-1.5 text-[0.6rem] font-medium uppercase tracking-[0.16em] text-haze lg:inline-flex">
-Live data
+Stored forecasts
 </span>
 <ThemeToggle />
 {signedIn ? (
@@ -59,9 +59,19 @@ Live data
 <Link to="/app">Open app</Link>
 </Button>
 ) : (
-<Button asChild variant="secondary" size="sm">
+<>
+<Button
+asChild
+variant="secondary"
+size="sm"
+className="hidden sm:inline-flex"
+>
 <Link to="/login">Sign in</Link>
 </Button>
+<Button asChild variant="default" size="sm">
+<Link to="/signup">Create account</Link>
+</Button>
+</>
 )}
 <MobileNav />
 </div>

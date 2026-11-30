@@ -123,6 +123,9 @@ function LocationStep({ draft, errors, onToggle, onPrimary }: LocationStepProps)
               : `Choose up to ${limit} locations. ${draft.cityKeys.length} of ${limit} selected.`}
           </FieldMessage>
         )}
+        <p className="mt-2 text-xs leading-relaxed text-haze">
+          City exposure labels are context only. Wind risk is the only hazard assessed today.
+        </p>
       </fieldset>
 
       {draft.cityKeys.length > 1 ? (

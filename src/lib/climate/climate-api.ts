@@ -6,6 +6,8 @@ import type {
   ClimateVariable,
 } from '@/lib/supabase/database.types'
 
+export { STALE_AFTER_HOURS, isStale } from '@/lib/climate/freshness'
+
 export type ClimatePoint = {
   variable: ClimateVariable
   unit: ClimateUnit
@@ -23,41 +25,11 @@ export type ClimateSnapshot = {
   points: ClimatePoint[]
 }
 
-/**
- * A forecast is treated as stale once its model run is this old. ECMWF starts a
- * run every six hours and publishes it 7-9 hours later; ClimaGuard then checks
- * for a newer cycle about every six hours. A healthy run can therefore be close
- * to sixteen hours old just before the next ingest, so a shorter threshold
- * would flag normal operation. Eighteen hours leaves room for publication and
- * scheduler delay while still catching a genuinely missed cycle.
- *
- * The age is measured from the model run's reference time, not from the last
- * ingest: re-storing an old cycle refreshes `fetched_at` and must not make that
- * run look current.
- */
-export const STALE_AFTER_HOURS = 18
-
-/** Mirrors the edge function's tolerance for a reference time slightly ahead. */
-const REFERENCE_FUTURE_TOLERANCE_MS = 60 * 60 * 1000
-
 export class ClimateError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'ClimateError'
   }
-}
-
-/**
- * True when a stored run cannot be trusted as current: its reference time is
- * unparseable, in the future, or older than `STALE_AFTER_HOURS`.
- */
-export function isStale(referenceTime: string, now: number = Date.now()): boolean {
-  const reference = Date.parse(referenceTime)
-
-  if (Number.isNaN(reference)) return true
-  if (reference - now > REFERENCE_FUTURE_TOLERANCE_MS) return true
-
-  return now - reference >= STALE_AFTER_HOURS * 60 * 60 * 1000
 }
 
 type ForecastRow = {
@@ -70,6 +42,39 @@ type ForecastRow = {
   fetched_at: string
   source: string
   source_licence: string
+}
+
+function climateReadError(error: { code?: string }): ClimateError {
+  return new ClimateError(
+    error.code === '42501' || error.code === 'PGRST301'
+      ? 'Forecast data is not readable right now. Try again shortly.'
+      : 'Forecast data could not be loaded.',
+  )
+}
+
+function snapshotFromRows(
+  cityKey: CityKey,
+  rows: ForecastRow[],
+): ClimateSnapshot | null {
+  const latestRun = selectNewestRun(rows)
+  if (!latestRun) return null
+
+  const { referenceTime, rows: latest } = latestRun
+
+  return {
+    cityKey,
+    referenceTime,
+    fetchedAt: latest[0].fetched_at,
+    source: latest[0].source,
+    licence: latest[0].source_licence,
+    points: latest.map((row) => ({
+      variable: row.variable,
+      unit: row.unit,
+      value: row.value,
+      validTime: row.valid_time,
+      forecastStep: row.forecast_step,
+    })),
+  }
 }
 
 /**
@@ -90,35 +95,46 @@ export async function fetchClimateSnapshot(cityKey: CityKey): Promise<ClimateSna
     .order('valid_time', { ascending: true })
     .limit(2000)
 
-  if (error) {
-    throw new ClimateError(
-      error.code === '42501' || error.code === 'PGRST301'
-        ? 'Forecast data is not readable right now. Try again shortly.'
-        : 'Forecast data could not be loaded.',
+  if (error) throw climateReadError(error)
+
+  return snapshotFromRows(cityKey, (data ?? []) as ForecastRow[])
+}
+
+/**
+ * Reads only the newest stored cycle for one city: one reference-time lookup,
+ * then the rows belonging to that run. The landing preview uses this instead of
+ * downloading every retained cycle and filtering in the browser.
+ */
+export async function fetchLatestClimateSnapshot(
+  cityKey: CityKey,
+): Promise<ClimateSnapshot | null> {
+  const supabase = requireSupabase()
+
+  const { data: runRows, error: runError } = await supabase
+    .from('climate_forecasts')
+    .select('forecast_reference_time')
+    .eq('city_key', cityKey)
+    .order('forecast_reference_time', { ascending: false })
+    .limit(1)
+
+  if (runError) throw climateReadError(runError)
+
+  const referenceTime = runRows?.[0]?.forecast_reference_time
+  if (!referenceTime) return null
+
+  const { data, error } = await supabase
+    .from('climate_forecasts')
+    .select(
+      'variable, unit, value, valid_time, forecast_step, forecast_reference_time, fetched_at, source, source_licence',
     )
-  }
+    .eq('city_key', cityKey)
+    .eq('forecast_reference_time', referenceTime)
+    .order('valid_time', { ascending: true })
+    .limit(200)
 
-  const rows = (data ?? []) as ForecastRow[]
+  if (error) throw climateReadError(error)
 
-  const latestRun = selectNewestRun(rows)
-  if (!latestRun) return null
-
-  const { referenceTime, rows: latest } = latestRun
-
-  return {
-    cityKey,
-    referenceTime,
-    fetchedAt: latest[0].fetched_at,
-    source: latest[0].source,
-    licence: latest[0].source_licence,
-    points: latest.map((row) => ({
-      variable: row.variable,
-      unit: row.unit,
-      value: row.value,
-      validTime: row.valid_time,
-      forecastStep: row.forecast_step,
-    })),
-  }
+  return snapshotFromRows(cityKey, (data ?? []) as ForecastRow[])
 }
 
 /** The point for one variable whose valid time is closest to `at`. */

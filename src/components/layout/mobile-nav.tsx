@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { Button } from '@/components/ui/button'
+import { useAuth } from '@/hooks/use-auth'
 import { productNavigation } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
 function MobileNav() {
+const { status } = useAuth()
+const signedIn = status === 'authenticated'
 const [open, setOpen] = useState(false)
 const buttonRef = useRef<HTMLButtonElement>(null)
 const panelRef = useRef<HTMLDivElement>(null)
@@ -66,6 +70,29 @@ className={cn(
 ))}
 </ul>
 </nav>
+
+<div className="mt-3 grid gap-2 border-t border-hairline pt-3">
+{signedIn ? (
+<Button asChild>
+<Link to="/app" onClick={() => setOpen(false)}>
+Open app
+</Link>
+</Button>
+) : (
+<>
+<Button asChild>
+<Link to="/signup" onClick={() => setOpen(false)}>
+Create account
+</Link>
+</Button>
+<Button asChild variant="secondary">
+<Link to="/login" onClick={() => setOpen(false)}>
+Sign in
+</Link>
+</Button>
+</>
+)}
+</div>
 </div>
 </div>
 )

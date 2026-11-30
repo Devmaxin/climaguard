@@ -11,6 +11,7 @@ import {
   type ClimatePoint,
   type ClimateSnapshot,
 } from '@/lib/climate/climate-api'
+import { forecastAge, formatReference } from '@/lib/climate/format'
 import type { CityKey } from '@/lib/supabase/database.types'
 
 const COMPASS = [
@@ -42,33 +43,6 @@ function formatTime(iso: string): string {
 
 function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { weekday: 'short' })
-}
-
-/** The model run in the reader's own time zone, including the date. */
-function formatReference(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'unknown time'
-
-  return date.toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-/** Whole hours since the model run, or null when that cannot be measured. */
-function forecastAge(iso: string, now: number): string | null {
-  const reference = Date.parse(iso)
-  if (!Number.isFinite(reference) || reference > now) return null
-
-  const minutes = Math.floor((now - reference) / 60_000)
-  if (minutes < 60) return `${Math.max(minutes, 1)} min`
-
-  const hours = Math.floor(minutes / 60)
-  if (hours < 48) return `${hours} h`
-
-  return `${Math.floor(hours / 24)} days`
 }
 
 /** Precipitation is shown per interval; it is never a probability. */
@@ -116,7 +90,9 @@ function ClimateForecastCard({ cityKey, cityName }: { cityKey: CityKey; cityName
     entry && entry.cityKey === cityKey ? entry.value : { kind: 'loading' }
 
   const snapshot = status.kind === 'ready' ? status.snapshot : null
-  const now = Date.now()
+  // Captured once per mount so the age and stale state stay stable while the
+  // component re-renders for unrelated reasons.
+  const [now] = useState(() => Date.now())
   const stale = snapshot ? isStale(snapshot.referenceTime, now) : false
   const age = snapshot ? forecastAge(snapshot.referenceTime, now) : null
 

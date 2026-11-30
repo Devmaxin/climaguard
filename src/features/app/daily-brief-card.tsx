@@ -13,25 +13,19 @@ import { useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { ActionPanel } from '@/features/app/dashboard/action-panel'
+import { DetailsDisclosure } from '@/features/app/dashboard/details-disclosure'
+import { HazardStatusList } from '@/features/app/dashboard/hazard-status-list'
+import { RiskVerdictHero } from '@/features/app/dashboard/risk-verdict-hero'
 import { requestDailyBrief } from '@/lib/brief/brief-api'
 import type {
   BriefFallbackReason,
   DailyBriefResponse,
-  HazardKey,
-  HazardVerdictView,
   RiskAssessmentStatus,
   RiskEvidenceView,
+  TapeoutCheckView,
 } from '@/lib/brief/brief-contract'
 import type { CityKey } from '@/lib/supabase/database.types'
-
-const hazardLabels: Record<HazardKey, string> = {
-  flood: 'Flood',
-  heat: 'Heat',
-  storm: 'Storms',
-  air_quality: 'Air quality',
-  drought: 'Drought',
-  coastal: 'Coastal',
-}
 
 const statusLabels: Record<RiskAssessmentStatus, string> = {
   ready: 'Assessment complete',
@@ -42,8 +36,7 @@ const statusLabels: Record<RiskAssessmentStatus, string> = {
 
 /**
  * Explanations of why the engine's own text was used instead of model text.
- * Each is shown next to the "Deterministic brief" badge, so a reader always
- * knows which of the two produced the words on screen.
+ * Kept inside the expandable detail so the reading order stays decision-first.
  */
 const fallbackNotes: Record<BriefFallbackReason, string> = {
   'not-configured': 'No AI model is configured, so this brief was composed from the assessment alone.',
@@ -57,15 +50,6 @@ const fallbackNotes: Record<BriefFallbackReason, string> = {
   'invalid-response': 'The AI reply could not be validated, so it was discarded in favour of the assessment.',
   'unsafe-content': 'The AI reply broke the safety rules, so it was discarded in favour of the assessment.',
   'unsupported-figures': 'The AI reply cited figures the assessment does not contain, so it was discarded.',
-}
-
-const statusWarnings: Partial<Record<RiskAssessmentStatus, string>> = {
-  'no-data':
-    'No forecast has been ingested for this location, so nothing is classified. This is not a forecast of calm conditions.',
-  stale:
-    'The most recent stored forecast is older than expected. No hazard is classified from it, and the figures below are historical context only.',
-  incomplete:
-    'At least one forecast variable is under-sampled in this window. Any classification that depends on it is withheld.',
 }
 
 type State =
@@ -93,26 +77,10 @@ function formatValue(value: number | null, digits: number, unit: string): string
   return value === null ? '—' : `${value.toFixed(digits)} ${unit}`
 }
 
-function verdictSummary(verdict: HazardVerdictView): string {
-  if (verdict.kind === 'classified') return verdict.label
-  if (verdict.kind === 'below-threshold') return 'Below the published threshold'
-  return 'Not assessed'
-}
-
-function verdictDetail(verdict: HazardVerdictView): string {
-  if (verdict.kind === 'classified') {
-    return `${verdict.observedKmh.toFixed(0)} km/h observed against a ${verdict.thresholdKmh.toFixed(0)} km/h threshold — ${verdict.source}.`
-  }
-  if (verdict.kind === 'below-threshold') {
-    return `${verdict.observedKmh.toFixed(0)} km/h observed, below the ${verdict.thresholdKmh.toFixed(0)} km/h threshold — ${verdict.source}.`
-  }
-  return verdict.detail
-}
-
-function verdictBadgeVariant(verdict: HazardVerdictView) {
-  if (verdict.kind === 'classified') return 'danger' as const
-  if (verdict.kind === 'below-threshold') return 'signal' as const
-  return 'muted' as const
+function formatTrend(value: number | null, unit: string): string {
+  if (value === null) return '—'
+  const sign = value > 0 ? '+' : ''
+  return `${sign}${value.toFixed(1)} ${unit}`
 }
 
 function DailyBriefCard({ cityKey }: { cityKey: CityKey }) {
@@ -154,30 +122,26 @@ function DailyBriefCard({ cityKey }: { cityKey: CityKey }) {
   // previous city's brief while the new request is still in flight.
   const state: State = entry && entry.key === requestKey ? entry.value : { kind: 'loading' }
 
-  return (
-    <Card className="mt-4 rounded-3xl p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="eyebrow">
-            Daily brief{state.kind === 'ready' ? ` · ${state.data.brief.cityName}` : ''}
-          </p>
-          <h2 className="mt-2 font-display text-lg font-semibold tracking-[-0.02em] text-foreground">
-            Today at a glance
-          </h2>
-        </div>
-
-        {state.kind === 'ready' ? <SourceBadges data={state.data} /> : null}
-      </div>
-
-      {state.kind === 'loading' ? (
-        <p className="mt-4 flex items-center gap-2 text-sm text-fog" role="status">
+  if (state.kind === 'loading') {
+    return (
+      <Card className="mt-4 rounded-3xl p-5 sm:p-6" aria-busy="true">
+        <p className="flex items-center gap-2 text-sm text-fog" role="status">
           <Loader2 aria-hidden="true" className="size-4 animate-spin" />
           Preparing your brief…
         </p>
-      ) : null}
+        <div aria-hidden="true" className="mt-5 space-y-3">
+          <div className="h-4 w-40 animate-pulse rounded-full bg-veil-strong" />
+          <div className="h-8 w-3/4 animate-pulse rounded-2xl bg-veil" />
+          <div className="h-16 w-full animate-pulse rounded-2xl bg-veil" />
+        </div>
+      </Card>
+    )
+  }
 
-      {state.kind === 'error' ? (
-        <div className="mt-4 rounded-2xl border border-danger/25 bg-danger/[0.06] px-4 py-3.5">
+  if (state.kind === 'error') {
+    return (
+      <Card className="mt-4 rounded-3xl p-5 sm:p-6">
+        <div className="rounded-2xl border border-danger/25 bg-danger/[0.06] px-4 py-3.5">
           <p className="flex items-center gap-2 text-sm text-danger-ink" role="alert">
             <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
             {state.message}
@@ -192,40 +156,16 @@ function DailyBriefCard({ cityKey }: { cityKey: CityKey }) {
             Retry
           </Button>
         </div>
-      ) : null}
+      </Card>
+    )
+  }
 
-      {state.kind === 'ready' ? <BriefBody data={state.data} /> : null}
-    </Card>
-  )
+  return <BriefDashboard data={state.data} />
 }
 
-function SourceBadges({ data }: { data: DailyBriefResponse }) {
+function BriefDashboard({ data }: { data: DailyBriefResponse }) {
   const { brief, assessment } = data
 
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {brief.source === 'groq' ? (
-        <Badge variant="default">
-          <Sparkles aria-hidden="true" className="size-3" />
-          AI-written from the assessment
-        </Badge>
-      ) : (
-        <Badge variant="outline">Deterministic brief</Badge>
-      )}
-      {assessment.status !== 'ready' ? (
-        <Badge variant={assessment.status === 'no-data' ? 'muted' : 'outline'}>
-          <AlertTriangle aria-hidden="true" className="size-3" />
-          {statusLabels[assessment.status]}
-        </Badge>
-      ) : null}
-    </div>
-  )
-}
-
-function BriefBody({ data }: { data: DailyBriefResponse }) {
-  const { brief, assessment } = data
-  const warning = statusWarnings[assessment.status]
-  // An unrecognised reason must not claim a cause it does not know.
   const fallbackNote =
     brief.fallbackReason && fallbackNotes[brief.fallbackReason]
       ? fallbackNotes[brief.fallbackReason]
@@ -237,75 +177,89 @@ function BriefBody({ data }: { data: DailyBriefResponse }) {
       : fallbackNote
 
   return (
-    <>
-      <p className="mt-4 font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-foreground">
-        {brief.headline}
-      </p>
-      <p className="mt-2 text-sm leading-relaxed text-fog">{brief.summary}</p>
+    <div className="mt-4 flex flex-col gap-4">
+      <RiskVerdictHero data={data} />
+      <ActionPanel actions={brief.actions} />
 
-      {brief.actions.length > 0 ? (
-        <div className="mt-4">
-          <p className="eyebrow">Suggested actions</p>
-          <ul className="mt-2.5 grid gap-2">
-            {brief.actions.map((action) => (
-              <li
-                key={action}
-                className="flex gap-2.5 rounded-2xl border border-hairline bg-veil px-3 py-2.5 text-sm leading-relaxed text-fog"
-              >
-                <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-cyan" />
-                {action}
-              </li>
-            ))}
-          </ul>
+      <section
+        aria-labelledby="brief-summary-heading"
+        className="rounded-3xl border border-hairline bg-surface p-5 sm:p-6"
+      >
+        <p className="eyebrow">The brief</p>
+        <h2
+          id="brief-summary-heading"
+          className="mt-2 font-display text-lg font-semibold tracking-[-0.02em] text-foreground"
+        >
+          Today at a glance
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-fog sm:text-base">{brief.summary}</p>
+      </section>
+
+      <HazardStatusList verdicts={assessment.verdicts} />
+
+      <DetailsDisclosure
+        title="How this was assessed"
+        description="Measurements, model run and data provenance"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          {brief.source === 'groq' ? (
+            <Badge variant="default">
+              <Sparkles aria-hidden="true" className="size-3" />
+              AI-written from the assessment
+            </Badge>
+          ) : (
+            <Badge variant="outline">Deterministic brief</Badge>
+          )}
+          <Badge variant="outline">{statusLabels[assessment.status]}</Badge>
         </div>
-      ) : null}
 
-      <p className="mt-3 text-[0.65rem] leading-relaxed text-haze">
-        {sourceNote}
-        {brief.source === 'groq' && brief.model ? ` Model: ${brief.model}.` : ''}
-      </p>
-
-      {warning ? (
-        <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-heat/30 bg-heat/[0.07] px-3.5 py-3">
-          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-heat-ink" />
-          <p className="text-xs leading-relaxed text-fog">{warning}</p>
-        </div>
-      ) : null}
-
-      <div className="mt-6 border-t border-hairline pt-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="eyebrow">Risk assessment</p>
-          <p className="text-[0.65rem] text-haze">
-            {assessment.status === 'ready' ? statusLabels.ready : statusLabels[assessment.status]} ·
-            next {assessment.evidence.windowHours} h
-          </p>
-        </div>
+        <p className="mt-3 text-sm leading-relaxed text-fog">
+          {sourceNote}
+          {brief.source === 'groq' && brief.model ? ` Model: ${brief.model}.` : ''}
+        </p>
 
         <EvidenceGrid evidence={assessment.evidence} />
-        <VerdictList verdicts={assessment.verdicts} />
-      </div>
 
-      <p className="mt-5 border-t border-hairline pt-4 text-[0.65rem] leading-relaxed text-haze">
-        Assessment derived from {assessment.source ?? 'the stored forecast'}
-        {assessment.licence ? ` (${assessment.licence})` : ''}
-        {assessment.forecastReferenceTime
-          ? `, model run ${formatTime(assessment.forecastReferenceTime)}`
-          : ''}
-        {assessment.fetchedAt ? `, fetched ${formatTime(assessment.fetchedAt)}` : ''}. Modelled
-        values, not observations; no warranty and no implied endorsement by the data provider.
-        Only wind is classified in this build; other hazards are left unassessed rather than
-        estimated.
-      </p>
-    </>
+        <dl className="mt-4 grid gap-2 text-sm text-fog sm:grid-cols-2">
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-haze">Window</dt>
+            <dd className="mt-0.5">Next {assessment.evidence.windowHours} hours</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-haze">Model run</dt>
+            <dd className="mt-0.5">{formatTime(assessment.forecastReferenceTime)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-haze">Fetched</dt>
+            <dd className="mt-0.5">{formatTime(assessment.fetchedAt)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.12em] text-haze">Source</dt>
+            <dd className="mt-0.5">
+              {assessment.source ?? 'Stored forecast'}
+              {assessment.licence ? ` · ${assessment.licence}` : ''}
+            </dd>
+          </div>
+        </dl>
+
+        <TapeoutCheckRow check={data.tapeout} />
+
+        <p className="mt-4 border-t border-hairline pt-4 text-xs leading-relaxed text-haze">
+          Modelled values, not observations; no warranty and no implied endorsement by the data
+          provider. Wind is the only classified hazard in this build; flood, heat, air quality,
+          drought and coastal risk are not assessed.
+        </p>
+      </DetailsDisclosure>
+    </div>
   )
 }
 
 function EvidenceGrid({ evidence }: { evidence: RiskEvidenceView }) {
   return (
-    <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
       <Metric
         icon={<Thermometer aria-hidden="true" className="size-4" />}
-        label="Temperature range"
+        label="Temperature"
         value={
           evidence.minTemperatureC !== null && evidence.maxTemperatureC !== null
             ? `${evidence.minTemperatureC.toFixed(0)}–${evidence.maxTemperatureC.toFixed(0)} °C`
@@ -331,38 +285,99 @@ function EvidenceGrid({ evidence }: { evidence: RiskEvidenceView }) {
   )
 }
 
-function formatTrend(value: number | null, unit: string): string {
-  if (value === null) return '—'
-  const sign = value > 0 ? '+' : ''
-  return `${sign}${value.toFixed(1)} ${unit}`
+/**
+ * Why a read-only check is shown at all: the wind verdict is the one thing a
+ * user may act on, so an independent evaluation of the same threshold is worth
+ * one line. It is explicitly not a receipt — nothing was sent to the chain.
+ */
+const tapeoutReasons: Record<string, string> = {
+  'rpc-unavailable': 'The X Layer RPC could not be reached',
+  timeout: 'The X Layer RPC did not answer within the time allowed',
+  'invalid-response': 'The circuit returned an unexpected response',
+  'metadata-mismatch': 'The processor no longer reports the expected circuit',
+  'netlist-mismatch': 'The circuit on chain no longer matches the expected logic',
+  'mapping-mismatch': 'The encoded level did not match the local rule',
+  'internal-error': 'The check could not run',
 }
 
-function VerdictList({
-  verdicts,
-}: {
-  verdicts: Partial<Record<HazardKey, HazardVerdictView>>
-}) {
-  const entries = Object.entries(verdicts) as [HazardKey, HazardVerdictView][]
+/** Identity may be reused for a short window, so name the block it was checked at. */
+function identitySuffix(check: TapeoutCheckView): string {
+  if (check.identityBlock === null) return ''
+  if (check.blockNumber === null || check.identityBlock === check.blockNumber) return ''
+  return ` · circuit identity checked at block ${check.identityBlock}`
+}
 
-  if (entries.length === 0) {
-    return <p className="mt-3 text-sm text-fog">No hazard was assessed for this window.</p>
+function shortAddress(address: string): string {
+  return address.length > 12 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address
+}
+
+function TapeoutCheckRow({ check }: { check?: TapeoutCheckView }) {
+  // A disabled or skipped check makes no claim, so it earns no row.
+  if (!check || check.status === 'disabled' || check.status === 'not_eligible') return null
+
+  const subject = `Processor ${shortAddress(check.processor)} · circuit ${check.circuitId}`
+  const levelLine =
+    check.windLevel !== null && check.alertLevel !== null
+      ? `Wind level ${check.windLevel} against alert level ${check.alertLevel}.`
+      : null
+
+  if (check.status === 'disagreement') {
+    return (
+      <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/5 px-4 py-3">
+        <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <AlertTriangle aria-hidden="true" className="size-4 text-amber-500" />
+          The X Layer circuit disagreed
+        </p>
+        <p className="mt-1.5 text-xs leading-relaxed text-fog">
+          A read-only evaluation returned {check.circuitOutput === 1 ? 'alert' : 'no alert'}, while
+          ClimaGuard&apos;s local rule says{' '}
+          {check.localDecision === null ? '—' : check.localDecision ? 'alert' : 'no alert'}. The
+          local assessment stands; this is a signal that the encoding or the circuit needs
+          attention.{' '}
+          {levelLine}
+        </p>
+        <p className="mt-1 text-[0.7rem] leading-relaxed text-haze">
+          {subject}
+          {check.blockNumber !== null ? ` · block ${check.blockNumber}` : ''}
+        </p>
+      </div>
+    )
+  }
+
+  if (check.status === 'unavailable') {
+    return (
+      <div className="mt-4 rounded-2xl border border-hairline bg-veil px-4 py-3">
+        <p className="text-sm font-medium text-foreground">X Layer check not completed</p>
+        <p className="mt-1.5 text-xs leading-relaxed text-fog">
+          {tapeoutReasons[check.reason ?? ''] ?? 'The check could not run'}. The wind verdict above
+          is unaffected — it comes from ClimaGuard&apos;s own deterministic assessment.
+        </p>
+        <p className="mt-1 text-[0.7rem] leading-relaxed text-haze">
+          {subject} · read-only evaluation, no transaction sent
+        </p>
+      </div>
+    )
   }
 
   return (
-    <ul className="mt-3 grid gap-2">
-      {entries.map(([hazard, verdict]) => (
-        <li
-          key={hazard}
-          className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 rounded-2xl border border-hairline bg-veil px-3.5 py-3"
-        >
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground">{hazardLabels[hazard]}</p>
-            <p className="mt-1 text-xs leading-relaxed text-fog">{verdictDetail(verdict)}</p>
-          </div>
-          <Badge variant={verdictBadgeVariant(verdict)}>{verdictSummary(verdict)}</Badge>
-        </li>
-      ))}
-    </ul>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hairline bg-veil px-4 py-3">
+      <div className="min-w-0">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+          <Gauge aria-hidden="true" className="size-4 text-haze" />
+          X Layer check agreed
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-fog">
+          {levelLine} The circuit independently compares the encoded wind-risk level rather than
+          rounding km/h, so it confirms the threshold boundary, not the forecast itself.
+        </p>
+        <p className="mt-1 text-[0.7rem] leading-relaxed text-haze">
+          {subject}
+          {check.blockNumber !== null ? ` · block ${check.blockNumber}` : ''}
+          {identitySuffix(check)} · read-only evaluation, no transaction sent
+        </p>
+      </div>
+      <Badge variant="outline">Same answer</Badge>
+    </div>
   )
 }
 
@@ -379,7 +394,7 @@ function Metric({
     <div className="rounded-2xl border border-hairline bg-veil px-3 py-3">
       <div className="flex items-center gap-1.5 text-haze">
         {icon}
-        <span className="text-[0.62rem] uppercase tracking-[0.12em]">{label}</span>
+        <span className="text-[0.68rem] uppercase tracking-[0.1em]">{label}</span>
       </div>
       <p className="mt-1.5 font-display text-base font-semibold text-foreground">{value}</p>
     </div>

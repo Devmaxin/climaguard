@@ -7,15 +7,15 @@ import { Card } from '@/components/ui/card'
 import { SectionHeading } from '@/components/ui/section-heading'
 
 const personalActions = [
-  'A daily brief for your locations',
+  'A daily brief for your city',
   'Wind risk in plain language',
-  'Before, during and after recommendations',
+  'One practical next step',
 ]
 
 const businessActions = [
-  'Monitor several sites from one view',
-  'Operational risk summaries by location',
-  'Decision references for later review',
+  'Follow the three supported launch cities',
+  'A brief for your primary site',
+  'The same source-labelled assessment on every account',
 ]
 
 function UseCasesSection() {
@@ -30,7 +30,7 @@ function UseCasesSection() {
           id="use-cases-heading"
           eyebrow="Personal & business"
           title="One platform. Two ways to use it."
-          description="The same validated climate intelligence, shaped around the decisions households and teams actually make."
+          description="The same focused, source-labelled intelligence for a household or a team — with the limits stated plainly."
         />
 
         <div className="mt-10 grid gap-4 lg:grid-cols-2">
@@ -85,8 +85,8 @@ function UseCasesSection() {
               </span>
               <h3 className="mt-6 text-xl text-foreground">Business mode</h3>
               <p className="mt-2 max-w-md text-sm leading-relaxed text-fog">
-                For teams monitoring operational and location-based climate
-                risk across Lagos, Metro Manila, Dhaka and beyond.
+                For teams that need a defensible read on wind risk for a primary
+                operating site in Lagos, Metro Manila or Dhaka.
               </p>
               <ul className="mt-6 space-y-3">
                 {businessActions.map((action) => (
@@ -108,8 +108,8 @@ function UseCasesSection() {
         </div>
 
         <div className="mt-8 flex justify-center">
-          <Button asChild variant="secondary">
-            <Link to="/system">Explore the foundation</Link>
+          <Button asChild>
+            <Link to="/signup">Create an account</Link>
           </Button>
         </div>
       </Container>

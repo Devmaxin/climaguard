@@ -1,8 +1,10 @@
-import { Activity, BellRing, Cpu, Database, ShieldCheck } from 'lucide-react'
+import { Activity, BellRing, Database, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { Container } from '@/components/layout/container'
 import { Badge } from '@/components/ui/badge'
 import { SectionHeading } from '@/components/ui/section-heading'
+import { BeaufortExplorer } from '@/features/home/beaufort/beaufort-explorer'
 
 const steps = [
 {
@@ -24,16 +26,10 @@ description:
 'Defined thresholds grade wind risk on the Beaufort scale — not a language model.',
 },
 {
-icon: Cpu,
-title: 'TapeOut policy evaluation',
-description:
-'A circuit evaluates the policy decision, creating a verifiable check on the rule outcome.',
-},
-{
 icon: BellRing,
-title: 'Actions & transparency',
+title: 'Action & transparency',
 description:
-'Clear guidance for people, plus decision references that can be inspected later.',
+'One practical next step, with the model run, source and thresholds available to inspect.',
 },
 ] as const
 
@@ -53,11 +49,11 @@ function HowItWorksSection() {
             description="A deliberate pipeline keeps numerical risk decisions deterministic, with every explanation traceable to the same rules."
           />
           <Badge variant="muted" className="w-fit">
-            Wind risk live · other hazards pending
+            Wind risk assessed · other hazards not assessed
           </Badge>
         </div>
 
-        <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map(({ icon: Icon, title, description }, index) => (
             <li
               key={title}
@@ -81,11 +77,37 @@ function HowItWorksSection() {
           ))}
         </ol>
 
+        <BeaufortExplorer />
+
         <p className="mt-6 text-xs leading-relaxed text-haze">
-          This is the intended pipeline. Live ECMWF forecast data and
-          deterministic wind-risk assessment are connected today. Policy circuit
-          evaluation and on-chain records are not yet enabled, and other hazards
-          are left unassessed rather than estimated.
+          Stored ECMWF forecasts, the deterministic wind-risk assessment and the
+          daily brief are connected today. Flood, heat, air quality, drought and
+          coastal hazards are left unassessed rather than estimated.
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-haze">
+          A read-only check on X Layer can re-test the same wind decision on a
+          public blockchain, using a circuit someone else deployed. It is
+          optional, switched off by default, and it changes nothing: no
+          transaction is sent, no record is written and your brief never depends
+          on it.{' '}
+          <Link
+            to="/system"
+            className="rounded-sm text-fog underline decoration-hairline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-ink"
+          >
+            Read the technical foundation
+          </Link>
+          .
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-haze">
+          On-chain receipts and emailed or in-app alerts are not available yet:
+          notification choices are saved to your account, but nothing is sent.{' '}
+          <Link
+            to="/receipts"
+            className="rounded-sm text-fog underline decoration-hairline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-ink"
+          >
+            See the receipt preview
+          </Link>
+          .
         </p>
       </Container>
     </section>

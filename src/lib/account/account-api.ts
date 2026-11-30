@@ -121,6 +121,22 @@ export async function fetchLocations(userId: string): Promise<SavedLocation[]> {
   }
 }
 
+/**
+ * Changes which saved location the account treats as primary. The RPC moves
+ * the flag atomically inside the owner's rows; nothing else is edited.
+ */
+export async function setPrimaryLocation(locationId: string): Promise<void> {
+  try {
+    const { error } = await requireSupabase().rpc('set_primary_location', {
+      p_location_id: locationId,
+    })
+
+    if (error) throw describe(error)
+  } catch (error) {
+    fail(error)
+  }
+}
+
 async function updateProfileRow(
   userId: string,
   patch: {

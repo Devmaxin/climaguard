@@ -20,7 +20,7 @@ const modes = [
     tagline: 'For operations and sites',
     description:
       'Follow several operating locations at once and keep an eye on conditions that disrupt them.',
-    points: ['Up to five monitored locations', 'A primary operating site', 'Business profile fields'],
+    points: ['Three supported launch cities', 'A primary operating site', 'Business profile fields'],
   },
 ]
 

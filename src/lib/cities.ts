@@ -12,6 +12,13 @@ export type City = {
   region: string
   summary: string
   exposures: string[]
+  /**
+   * WGS84 decimal degrees. These are the same points the ingestion job samples
+   * from the ECMWF grid, so map placement and forecast values describe one
+   * place. They are display coordinates only; the database stores city_key.
+   */
+  latitude: number
+  longitude: number
 }
 
 export const cities: City[] = [
@@ -22,6 +29,8 @@ export const cities: City[] = [
     region: 'West Africa',
     summary: 'A low-lying coastal megacity where flash flooding and heat stress shape daily life.',
     exposures: ['Flood', 'Heat', 'Coastal'],
+    latitude: 6.45,
+    longitude: 3.39,
   },
   {
     key: 'metro_manila',
@@ -30,6 +39,8 @@ export const cities: City[] = [
     region: 'Southeast Asia',
     summary: 'A dense bay-side capital region exposed to typhoons, storm surge and urban flooding.',
     exposures: ['Storms', 'Flood', 'Coastal'],
+    latitude: 14.6,
+    longitude: 120.98,
   },
   {
     key: 'dhaka',
@@ -38,6 +49,8 @@ export const cities: City[] = [
     region: 'South Asia',
     summary: 'A delta capital facing monsoon flooding, extreme heat and severe air quality.',
     exposures: ['Flood', 'Heat', 'Air quality'],
+    latitude: 23.81,
+    longitude: 90.41,
   },
 ]
 

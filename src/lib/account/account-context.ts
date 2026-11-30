@@ -15,6 +15,8 @@ export type AccountContextValue = {
   locations: SavedLocation[]
   error: string | null
   refresh: () => Promise<void>
+  /** Moves the primary flag to one saved location and updates context in place. */
+  setPrimary: (locationId: string) => Promise<void>
 }
 
 export const AccountContext = createContext<AccountContextValue | null>(null)

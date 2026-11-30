@@ -27,7 +27,7 @@ export type OnboardingDraft = {
 export type FieldErrors = Record<string, string>
 
 /** Matches the column defaults in migration 0001. */
-const defaultHazards: HazardInterest[] = ['flood', 'heat', 'storm', 'air_quality']
+const defaultHazards: HazardInterest[] = ['storm']
 
 export function createDraft(seed?: {
   profile: Profile | null

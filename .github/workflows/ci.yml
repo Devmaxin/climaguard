@@ -1,0 +1,53 @@
+name: CI
+
+# Checks every push and pull request. It deploys nothing: deployment is a
+# separate, manual decision.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege. The job only reads the repository.
+permissions:
+  contents: read
+
+# One run per ref. A newer commit cancels an older, unfinished run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Test, type-check, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Matches the `engines` field: the TypeScript suite runs through
+          # `node --test`, which needs type stripping.
+          node-version: '22.18.0'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The suite is hermetic. The one test that touches the network — the
+      # read-only X Layer check in `tapeout/live.test.ts` — skips itself unless
+      # `XLAYER_RPC_URL` is set, and CI deliberately leaves it unset.
+      - name: Run tests
+        run: npm test
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build

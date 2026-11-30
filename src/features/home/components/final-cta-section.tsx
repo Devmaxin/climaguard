@@ -30,21 +30,22 @@ function FinalCtaSection() {
               id="final-cta-heading"
               className="mx-auto mt-5 max-w-2xl text-2xl leading-tight sm:text-3xl lg:text-4xl"
             >
-              Know what&apos;s coming. Know what to do.
+              Your next brief starts here.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-fog sm:text-base">
-              Climate intelligence should end in a better decision. Explore the
-              foundation we are building toward that promise.
+              Create an account, choose your primary city from Lagos, Metro
+              Manila or Dhaka, and get a wind-risk brief with the evidence behind
+              it.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild size="lg">
-                <Link to="/#how-it-works">
-                  See how it works
+                <Link to="/signup">
+                  Create account
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="secondary">
-                <Link to="/system">View the foundation</Link>
+                <Link to="/#how-it-works">How it works</Link>
               </Button>
             </div>
           </div>

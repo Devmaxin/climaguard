@@ -8,13 +8,13 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 const highlights = [
   {
     icon: MapPin,
-    title: 'Three cities, one briefing',
-    body: 'Lagos, Metro Manila and Dhaka — tracked together, not one at a time.',
+    title: 'Three launch cities',
+    body: 'Lagos, Metro Manila and Dhaka — each with a stored forecast and wind-risk brief.',
   },
   {
     icon: CloudSun,
     title: 'Built for the decision',
-    body: 'Hazard signals turned into what to do today, not another dashboard to read.',
+    body: 'A wind verdict, one practical action and the data behind them.',
   },
   {
     icon: ShieldCheck,
@@ -57,9 +57,9 @@ function AuthLayout() {
             </h1>
 
             <p className="mt-5 max-w-md text-sm leading-relaxed text-fog">
-              ClimaGuard watches the hazards that actually disrupt life in West
-              Africa and South Asia, and turns them into a short list of things
-              worth doing today.
+              ClimaGuard turns the stored forecast for Lagos, Metro Manila and
+              Dhaka into a wind verdict and a short list of things worth doing
+              today.
             </p>
 
             <ul className="mt-10 flex flex-col gap-5">

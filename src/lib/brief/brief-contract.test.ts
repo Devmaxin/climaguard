@@ -191,3 +191,84 @@ describe('parseBriefEnvelope', () => {
     assert.equal(parse(badReason).ok, false)
   })
 })
+
+describe('parseBriefEnvelope — TapeOut check', () => {
+  const TAPEOUT = {
+    status: 'match',
+    chainId: 196,
+    processor: '0x523db7bacD35a6EFc384367D66AEC1CBA07a4A05',
+    circuitId: 2,
+    blockNumber: 1234,
+    identityBlock: 1234,
+    windLevel: 6,
+    alertLevel: 6,
+    localDecision: true,
+    circuitOutput: 1,
+    reason: null,
+  }
+
+  it('carries a well-formed check through', () => {
+    const result = parse({ ...(clone(VALID) as object), tapeout: TAPEOUT })
+
+    assert.equal(result.ok, true)
+    if (!result.ok) return
+    assert.deepEqual(result.data.tapeout, TAPEOUT)
+  })
+
+  it('keeps an identity block that predates the evaluation block', () => {
+    const check = { ...TAPEOUT, blockNumber: 2000, identityBlock: 1234 }
+    const result = parse({ ...(clone(VALID) as object), tapeout: check })
+
+    assert.equal(result.ok, true)
+    if (!result.ok) return
+    assert.equal(result.data.tapeout?.identityBlock, 1234)
+    assert.equal(result.data.tapeout?.blockNumber, 2000)
+  })
+
+  it('defaults a missing identity block to null', () => {
+    const { identityBlock: _ignored, ...withoutIdentity } = TAPEOUT
+    const result = parse({ ...(clone(VALID) as object), tapeout: withoutIdentity })
+
+    assert.equal(result.ok, true)
+    if (!result.ok) return
+    assert.equal(result.data.tapeout?.identityBlock, null)
+  })
+
+  it('treats a missing check as absent, not as an error', () => {
+    const result = parse(clone(VALID))
+
+    assert.equal(result.ok, true)
+    if (!result.ok) return
+    assert.equal(result.data.tapeout, undefined)
+  })
+
+  it('drops a malformed check but keeps the brief', () => {
+    const badStatus = parse({ ...(clone(VALID) as object), tapeout: { ...TAPEOUT, status: 'confirmed' } })
+    const badOutput = parse({ ...(clone(VALID) as object), tapeout: { ...TAPEOUT, circuitOutput: 2 } })
+    const badProcessor = parse({ ...(clone(VALID) as object), tapeout: { ...TAPEOUT, processor: null } })
+
+    for (const result of [badStatus, badOutput, badProcessor]) {
+      assert.equal(result.ok, true)
+      if (!result.ok) return
+      assert.equal(result.data.tapeout, undefined)
+    }
+  })
+
+  it('accepts the unavailable and not-eligible states', () => {
+    const unavailable = parse({
+      ...(clone(VALID) as object),
+      tapeout: { ...TAPEOUT, status: 'unavailable', circuitOutput: null, blockNumber: null, reason: 'timeout' },
+    })
+    const skipped = parse({
+      ...(clone(VALID) as object),
+      tapeout: { ...TAPEOUT, status: 'not_eligible', localDecision: null, circuitOutput: null },
+    })
+
+    assert.equal(unavailable.ok, true)
+    assert.equal(skipped.ok, true)
+    if (!unavailable.ok || !skipped.ok) return
+    assert.equal(unavailable.data.tapeout?.status, 'unavailable')
+    assert.equal(unavailable.data.tapeout?.reason, 'timeout')
+    assert.equal(skipped.data.tapeout?.status, 'not_eligible')
+  })
+})

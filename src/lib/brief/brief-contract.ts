@@ -115,9 +115,33 @@ export type RiskAssessmentView = {
   verdicts: Partial<Record<HazardKey, HazardVerdictView>>
 }
 
+export type TapeoutCheckStatus = 'match' | 'disagreement' | 'unavailable' | 'not_eligible' | 'disabled'
+
+/**
+ * The read-only X Layer cross-check. It is deliberately a *check*, not a
+ * receipt: nothing was signed, mined or recorded, so the wording in the UI must
+ * never claim on-chain confirmation.
+ */
+export type TapeoutCheckView = {
+  status: TapeoutCheckStatus
+  chainId: number
+  processor: string
+  circuitId: number
+  /** Block the evaluation itself was pinned to. */
+  blockNumber: number | null
+  /** Block the circuit's identity was checked at; may predate `blockNumber`. */
+  identityBlock: number | null
+  windLevel: number | null
+  alertLevel: number | null
+  localDecision: boolean | null
+  circuitOutput: 0 | 1 | null
+  reason: string | null
+}
+
 export type DailyBriefResponse = {
   brief: DailyBriefView
   assessment: RiskAssessmentView
+  tapeout?: TapeoutCheckView
 }
 
 export type BriefParseResult =
@@ -297,7 +321,54 @@ function parseAssessment(value: unknown): RiskAssessmentView | null {
   }
 }
 
-/** Validates the whole `{ brief, assessment }` envelope, or rejects it. */
+/**
+ * The TapeOut row is supplementary, so a malformed check is dropped rather
+ * than failing the whole brief — the deterministic assessment is what the
+ * reader came for. Only the fields the UI actually shows are required.
+ */
+function parseTapeoutCheck(value: unknown): TapeoutCheckView | null {
+  if (!isRecord(value)) return null
+
+  const status = value.status
+  if (
+    status !== 'match' &&
+    status !== 'disagreement' &&
+    status !== 'unavailable' &&
+    status !== 'not_eligible' &&
+    status !== 'disabled'
+  ) {
+    return null
+  }
+
+  if (!isFiniteNumber(value.chainId)) return null
+  if (!isString(value.processor)) return null
+  if (!isFiniteNumber(value.circuitId)) return null
+  if (!isNumberOrNull(value.blockNumber)) return null
+  if (value.identityBlock !== undefined && !isNumberOrNull(value.identityBlock)) return null
+  if (!isNumberOrNull(value.windLevel)) return null
+  if (!isNumberOrNull(value.alertLevel)) return null
+  if (value.localDecision !== null && typeof value.localDecision !== 'boolean') return null
+  if (value.circuitOutput !== null && value.circuitOutput !== 0 && value.circuitOutput !== 1) {
+    return null
+  }
+  if (value.reason !== undefined && !isStringOrNull(value.reason)) return null
+
+  return {
+    status,
+    chainId: value.chainId,
+    processor: value.processor,
+    circuitId: value.circuitId,
+    blockNumber: value.blockNumber as number | null,
+    identityBlock: (value.identityBlock ?? null) as number | null,
+    windLevel: value.windLevel as number | null,
+    alertLevel: value.alertLevel as number | null,
+    localDecision: value.localDecision as boolean | null,
+    circuitOutput: value.circuitOutput as 0 | 1 | null,
+    reason: typeof value.reason === 'string' ? value.reason : null,
+  }
+}
+
+/** Validates the whole `{ brief, assessment, tapeout? }` envelope, or rejects it. */
 export function parseBriefEnvelope(payload: unknown): BriefParseResult {
   if (!isRecord(payload)) return { ok: false, reason: 'malformed-response' }
 
@@ -306,5 +377,10 @@ export function parseBriefEnvelope(payload: unknown): BriefParseResult {
 
   if (!brief || !assessment) return { ok: false, reason: 'malformed-response' }
 
-  return { ok: true, data: { brief, assessment } }
+  const tapeout = parseTapeoutCheck(payload.tapeout)
+
+  return {
+    ok: true,
+    data: { brief, assessment, ...(tapeout ? { tapeout } : {}) },
+  }
 }
