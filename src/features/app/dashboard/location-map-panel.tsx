@@ -8,6 +8,7 @@ import { cityByKey } from '@/lib/cities'
 import { useAccount } from '@/hooks/use-account'
 import type { CityKey } from '@/lib/supabase/database.types'
 import { LocationMap } from '@/features/app/dashboard/location-map'
+import { MAP_FRAME_CLASS } from '@/features/app/dashboard/map-frame'
 
 type LocationMapPanelProps = {
   locations: SavedLocation[]
@@ -85,7 +86,7 @@ function LocationMapPanel({ locations, primaryLocation }: LocationMapPanelProps)
         marker colour represents risk.
       </p>
 
-      <div className="relative mt-4 aspect-[720/340] min-h-[220px] overflow-hidden rounded-2xl border border-hairline bg-surface-strong sm:min-h-0">
+      <div className={MAP_FRAME_CLASS}>
         <LocationMap
           locations={locations}
           selectedKey={selectedLocation?.city_key ?? null}
