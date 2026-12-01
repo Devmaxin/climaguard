@@ -376,13 +376,13 @@ describe('groq handling', () => {
     const cases = [
       {
         error: { type: 123, code: 'a'.repeat(65), param: 'max_tokens' },
-        expected: { providerParam: 'max_tokens' },
+        expected: { codeUnrecognized: true, providerParam: 'max_tokens' },
       },
       {
         error: { type: 'invalid request', code: 'ok_code', param: ['max_tokens'] },
-        expected: {},
+        expected: { codeUnrecognized: true, paramUnrecognized: true },
       },
-      { error: {}, expected: {} },
+      { error: {}, expected: { codeUnrecognized: true, paramUnrecognized: true } },
     ]
 
     for (const { error, expected } of cases) {
@@ -405,19 +405,19 @@ describe('groq handling', () => {
     const cases = [
       {
         error: { type: 'invalid_request_error' },
-        expected: { providerType: 'invalid_request_error' },
+        expected: { providerType: 'invalid_request_error', codeUnrecognized: true, paramUnrecognized: true },
       },
       {
         error: { code: 'invalid_value' },
-        expected: { providerCode: 'invalid_value' },
+        expected: { providerCode: 'invalid_value', paramUnrecognized: true },
       },
       {
         error: { param: 'max_tokens' },
-        expected: { providerParam: 'max_tokens' },
+        expected: { codeUnrecognized: true, providerParam: 'max_tokens' },
       },
       {
         error: { param: 'max_completion_tokens' },
-        expected: { providerParam: 'max_completion_tokens' },
+        expected: { codeUnrecognized: true, providerParam: 'max_completion_tokens' },
       },
       {
         error: { type: 'rate_limit_error', code: 'unsupported_value', param: 'temperature' },
@@ -463,8 +463,296 @@ describe('groq handling', () => {
         onProviderError: (info) => errors.push(info),
       })
 
-      assert.deepEqual(errors, [{ status: 400, category: 'request' }])
+      assert.deepEqual(errors, [{ status: 400, category: 'request', codeUnrecognized: true, paramUnrecognized: true }])
     }
+  })
+
+  it('classifies messageCategory for invalid_model messages', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'model openai/gpt-oss-20b not found'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'model', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'model',
+      messageCategory: 'invalid_model',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
+  it('classifies messageCategory for unsupported_parameter messages', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'parameter not supported: temperature'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'temperature', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'temperature',
+      messageCategory: 'unsupported_parameter',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
+  it('classifies messageCategory for invalid_json_mode messages', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'response_format json object is not supported'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'response_format', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'response_format',
+      messageCategory: 'invalid_json_mode',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
+  it('classifies messageCategory for context_or_token_limit messages', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'context length exceeded'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'max_tokens', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'max_tokens',
+      messageCategory: 'context_or_token_limit',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
+  it('classifies messageCategory for invalid_parameter_value messages', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'max_completion_tokens value must be between 1 and 4096'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'max_completion_tokens', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'max_completion_tokens',
+      messageCategory: 'invalid_parameter_value',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
+  it('classifies messageCategory for authentication_or_permission messages', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'invalid API key'
+    const transport = async () => ({
+      ok: false,
+      status: 401,
+      json: async () => ({
+        error: { type: 'authentication_error', code: 'invalid_api_key', param: null, message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 401,
+      category: 'auth',
+      providerType: 'authentication_error',
+      codeUnrecognized: true,
+      paramUnrecognized: true,
+      messageCategory: 'authentication_or_permission',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
+  it('classifies messageCategory as other_provider_rejection for unknown messages', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'something completely unexpected happened'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'messages', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'messages',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
+  it('drops credential-like and malicious message content', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'model sk_live_51Habcdef ghi@evil.com https://evil.com/steal?key=secret'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'model', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'model',
+      messageCategory: 'invalid_model',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+    assert.equal(JSON.stringify(errors).includes('sk_live_51Habcdef'), false)
+    assert.equal(JSON.stringify(errors).includes('ghi@evil.com'), false)
+    assert.equal(JSON.stringify(errors).includes('https://evil.com'), false)
+    assert.equal(JSON.stringify(errors).includes('secret'), false)
+  })
+
+  it('classifies messageCategory as other_provider_rejection for missing message', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'max_tokens' },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'max_tokens',
+    }])
   })
 
   it('does not report a provider error on success, rate limit, timeout or network failure', async () => {

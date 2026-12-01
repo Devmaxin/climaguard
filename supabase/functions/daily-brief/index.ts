@@ -201,7 +201,7 @@ Deno.serve(async (request: Request) => {
       apiKey: Deno.env.get('GROQ_API_KEY'),
       model: Deno.env.get('GROQ_MODEL'),
     },
-    onProviderError: ({ status, category, providerType, providerCode, providerParam }) => {
+    onProviderError: ({ status, category, providerType, providerCode, providerParam, codeUnrecognized, paramUnrecognized, messageCategory }) => {
       console.log(
         JSON.stringify({
           event: 'groq_provider_error',
@@ -210,6 +210,9 @@ Deno.serve(async (request: Request) => {
           ...(providerType ? { providerType } : {}),
           ...(providerCode ? { providerCode } : {}),
           ...(providerParam ? { providerParam } : {}),
+          ...(codeUnrecognized ? { codeUnrecognized } : {}),
+          ...(paramUnrecognized ? { paramUnrecognized } : {}),
+          ...(messageCategory ? { messageCategory } : {}),
         }),
       )
     },

@@ -715,12 +715,24 @@ export function parseBriefContent(content: string): ParsedBrief | null {
 
 export type ProviderErrorCategory = 'auth' | 'request' | 'not-found' | 'server' | 'other'
 
+export type MessageCategory =
+  | 'invalid_model'
+  | 'unsupported_parameter'
+  | 'invalid_parameter_value'
+  | 'invalid_json_mode'
+  | 'context_or_token_limit'
+  | 'authentication_or_permission'
+  | 'other_provider_rejection'
+
 export type ProviderErrorInfo = {
   status: number
   category: ProviderErrorCategory
   providerType?: string
   providerCode?: string
   providerParam?: string
+  codeUnrecognized?: boolean
+  paramUnrecognized?: boolean
+  messageCategory?: MessageCategory
 }
 
 export type GenerateBriefParams = {
@@ -771,6 +783,66 @@ function allowlisted(value: unknown, allowed: ReadonlySet<string>): string | und
   return typeof value === 'string' && allowed.has(value) ? value : undefined
 }
 
+const MODEL_MESSAGE_PATTERNS = [
+  /model\b/,
+]
+
+const AUTHENTICATION_PERMISSION_PATTERNS = [
+  /auth\b/,
+  /api key/,
+  /permission/,
+  /forbidden/,
+  /unauthorized/,
+  /credential/,
+]
+
+const UNSUPPORTED_PARAMETER_PATTERNS = [
+  /parameter\b/,
+]
+
+const INVALID_PARAMETER_VALUE_PATTERNS = [
+  /value\b/,
+]
+
+const INVALID_JSON_MODE_PATTERNS = [
+  /json\b/,
+]
+
+const CONTEXT_OR_TOKEN_LIMIT_PATTERNS = [
+  /token\b/,
+  /context\b/,
+]
+
+function classifyMessage(message: string): MessageCategory {
+  const lower = message.toLowerCase()
+
+  if (MODEL_MESSAGE_PATTERNS.some((pattern) => pattern.test(lower))) {
+    return 'invalid_model'
+  }
+
+  if (AUTHENTICATION_PERMISSION_PATTERNS.some((pattern) => pattern.test(lower))) {
+    return 'authentication_or_permission'
+  }
+
+  if (UNSUPPORTED_PARAMETER_PATTERNS.some((pattern) => pattern.test(lower))) {
+    return 'unsupported_parameter'
+  }
+
+  if (INVALID_PARAMETER_VALUE_PATTERNS.some((pattern) => pattern.test(lower))) {
+    return 'invalid_parameter_value'
+  }
+
+  if (INVALID_JSON_MODE_PATTERNS.some((pattern) => pattern.test(lower))) {
+    return 'invalid_json_mode'
+  }
+
+  if (CONTEXT_OR_TOKEN_LIMIT_PATTERNS.some((pattern) => pattern.test(lower))) {
+    return 'context_or_token_limit'
+  }
+
+  return 'other_provider_rejection'
+}
+
 async function providerErrorInfo(response: GroqResponseLike): Promise<ProviderErrorInfo> {
   const info: ProviderErrorInfo = {
     status: response.status,
@@ -781,16 +853,30 @@ async function providerErrorInfo(response: GroqResponseLike): Promise<ProviderEr
     const payload = await response.json()
     if (typeof payload !== 'object' || payload === null) return info
 
-    const error = (payload as Record<string, unknown>).error
+    const error = (payload as Record<string, unknown>).error as { type?: unknown; code?: unknown; param?: unknown; message?: unknown } | null
     if (typeof error !== 'object' || error === null) return info
 
-    const providerType = allowlisted((error as Record<string, unknown>).type, PROVIDER_ERROR_TYPES)
-    const providerCode = allowlisted((error as Record<string, unknown>).code, PROVIDER_ERROR_CODES)
-    const providerParam = allowlisted((error as Record<string, unknown>).param, PROVIDER_ERROR_PARAMS)
+    const providerType = allowlisted(error.type, PROVIDER_ERROR_TYPES)
+    const providerCode = allowlisted(error.code, PROVIDER_ERROR_CODES)
+    const providerParam = allowlisted(error.param, PROVIDER_ERROR_PARAMS)
 
     if (providerType !== undefined) info.providerType = providerType
     if (providerCode !== undefined) info.providerCode = providerCode
     if (providerParam !== undefined) info.providerParam = providerParam
+
+    if (typeof error.code !== 'string' || !PROVIDER_ERROR_CODES.has(error.code)) {
+      info.codeUnrecognized = true
+    }
+    if (typeof error.param !== 'string' || !PROVIDER_ERROR_PARAMS.has(error.param)) {
+      info.paramUnrecognized = true
+    }
+
+    if (typeof error.message === 'string') {
+      const messageCategory = classifyMessage(error.message)
+      if (messageCategory !== 'other_provider_rejection') {
+        info.messageCategory = messageCategory
+      }
+    }
   } catch {
     // An unparseable body still leaves the status and category available.
   }
