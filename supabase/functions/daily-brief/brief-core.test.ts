@@ -4,6 +4,7 @@ import { describe, it } from 'node:test'
 import type { ClimateUnit, ClimateVariable } from '../../../src/lib/supabase/database.types.ts'
 import {
   assembleAssessment,
+  buildGroqRequest,
   buildSnapshot,
   composeDeterministicBrief,
   findForbiddenContent,
@@ -448,6 +449,20 @@ describe('groq handling', () => {
 
     assert.equal(calls.length, 0)
     assert.equal(brief.fallbackReason, 'no-data')
+  })
+})
+
+describe('buildGroqRequest', () => {
+  it('sends max_completion_tokens: 400 and not the deprecated max_tokens', () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const { body } = buildGroqRequest(assessment, 'test-model', 'test-key')
+
+    const payload = JSON.parse(body)
+
+    assert.equal(payload.max_completion_tokens, 400)
+    assert.equal(payload.max_tokens, undefined)
+    assert.equal(payload.temperature, 0.2)
+    assert.equal(payload.response_format.type, 'json_object')
   })
 })
 
