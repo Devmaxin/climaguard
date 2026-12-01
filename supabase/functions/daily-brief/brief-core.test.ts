@@ -529,6 +529,21 @@ describe('buildGroqRequest', () => {
     assert.equal(payload.max_tokens, undefined)
     assert.equal(payload.temperature, 0.2)
     assert.equal(payload.response_format.type, 'json_object')
+
+    assert.equal(payload.messages.length, 1)
+    assert.equal(payload.messages[0].role, 'user')
+    assert.ok(
+      payload.messages[0].content.includes('You write one short daily climate brief from a precomputed risk assessment.'),
+      'user message includes system instructions',
+    )
+    assert.ok(
+      payload.messages[0].content.includes('Reply with JSON only, no markdown, matching:'),
+      'user message includes JSON output schema',
+    )
+    assert.ok(
+      payload.messages[0].content.includes('Assessment:'),
+      'user message includes assessment context',
+    )
   })
 })
 

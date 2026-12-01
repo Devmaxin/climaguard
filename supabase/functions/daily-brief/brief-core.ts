@@ -658,10 +658,9 @@ export function buildGroqRequest(assessment: RiskAssessment, model: string, apiK
       max_completion_tokens: 400,
       response_format: { type: 'json_object' },
       messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
         {
           role: 'user',
-          content: `Assessment:\n${JSON.stringify(buildAssessmentContext(assessment), null, 2)}`,
+          content: `${SYSTEM_PROMPT}\n\nAssessment:\n${JSON.stringify(buildAssessmentContext(assessment), null, 2)}`,
         },
       ],
     }),
