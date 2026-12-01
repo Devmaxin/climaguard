@@ -282,6 +282,37 @@ describe('groq handling', () => {
     assert.equal(JSON.stringify(errors).includes(message), false)
   })
 
+  it('reports max_completion_tokens but never the provider message', async () => {
+    const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
+    const message = 'echoed prompt and sk-should-never-be-logged'
+    const transport = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: { type: 'invalid_request_error', code: 'invalid_value', param: 'max_completion_tokens', message },
+      }),
+    })
+    const errors: ProviderErrorInfo[] = []
+
+    const brief = await generateBrief({
+      assessment,
+      env: ENV,
+      transport,
+      onProviderError: (info) => errors.push(info),
+    })
+
+    assert.equal(brief.source, 'deterministic')
+    assert.equal(brief.fallbackReason, 'provider-error')
+    assert.deepEqual(errors, [{
+      status: 400,
+      category: 'request',
+      providerType: 'invalid_request_error',
+      providerCode: 'invalid_value',
+      providerParam: 'max_completion_tokens',
+    }])
+    assert.equal(JSON.stringify(errors).includes(message), false)
+  })
+
   it('keeps the status and category when the provider error body cannot be parsed', async () => {
     const assessment = assembleAssessment('lagos', forecastRows(), { now: NOW })
     const bodies: Array<() => Promise<unknown>> = [
@@ -352,6 +383,10 @@ describe('groq handling', () => {
       {
         error: { param: 'max_tokens' },
         expected: { providerParam: 'max_tokens' },
+      },
+      {
+        error: { param: 'max_completion_tokens' },
+        expected: { providerParam: 'max_completion_tokens' },
       },
       {
         error: { type: 'rate_limit_error', code: 'unsupported_value', param: 'temperature' },

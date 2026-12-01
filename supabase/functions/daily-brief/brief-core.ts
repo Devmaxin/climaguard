@@ -760,6 +760,7 @@ const PROVIDER_ERROR_CODES = new Set([
 
 const PROVIDER_ERROR_PARAMS = new Set([
   'max_tokens',
+  'max_completion_tokens',
   'messages',
   'model',
   'response_format',
