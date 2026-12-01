@@ -764,6 +764,7 @@ const PROVIDER_ERROR_PARAMS = new Set([
   'messages',
   'model',
   'response_format',
+  'system',
   'temperature',
 ])
 
