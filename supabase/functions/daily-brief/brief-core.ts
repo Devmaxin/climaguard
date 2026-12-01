@@ -657,7 +657,7 @@ export function buildGroqRequest(assessment: RiskAssessment, model: string, apiK
       temperature: 0.2,
       max_completion_tokens: 400,
       response_format: { type: 'json_object' },
-      reasoning_format: 'hidden',
+      include_reasoning: false,
       messages: [
         {
           role: 'user',
