@@ -38,7 +38,7 @@ import requests
 import xarray as xr
 from ecmwf.opendata import Client
 
-from precipitation import detect_mode, interval_totals, to_millimetres
+from precipitation import CUMULATIVE, detect_mode, interval_totals, to_millimetres
 
 # ---------------------------------------------------------------------------
 # Scope
@@ -264,17 +264,58 @@ def open_param(path: str, short_name: str) -> xr.DataArray:
     return dataset[names[0]]
 
 
-def read_grib_metadata(path: str, short_name: str) -> dict[str, Any]:
-    """Read accumulation metadata from the GRIB messages themselves.
+def _build_step_metadata_dict(
+    messages: list[dict[str, Any]], short_name: str
+) -> dict[int, dict[str, Any]]:
+    """Build a step-keyed metadata dict from GRIB messages, detecting duplicates.
+
+    Preserves the original GRIB message order in the returned dict values.
+    Raises IngestError if any endStep value appears more than once.
+    """
+    step_metadata: dict[int, dict[str, Any]] = {}
+    for message in messages:
+        step = message.pop("step")
+        if step in step_metadata:
+            raise IngestError(
+                f"{short_name}: duplicate GRIB message endStep {step}"
+            )
+        step_metadata[step] = message
+    return step_metadata
+
+
+def _select_mode_metadata(
+    step_metadata: dict[int, dict[str, Any]]
+) -> dict[str, Any]:
+    """Select the metadata entry that determines accumulation mode.
+
+    Original semantics preserved:
+    - If all messages have startStep == 0, return the first message (cumulative).
+    - Otherwise, return the first message with a non-zero startStep (interval).
+    - Empty metadata: returns empty dict (caller handles interval fallback).
+    """
+    if not step_metadata:
+        return {}
+
+    # Check if all startStep values are 0
+    start_steps = {m["GRIB_startStep"] for m in step_metadata.values()}
+    if start_steps == {0}:
+        # All cumulative: return first message in original GRIB order
+        return next(iter(step_metadata.values()))
+
+    # Mixed or all interval: return first message with non-zero startStep
+    return next(m for m in step_metadata.values() if m["GRIB_startStep"] != 0)
+
+
+def read_grib_metadata(path: str, short_name: str) -> dict[int, dict[str, Any]]:
+    """Read accumulation metadata from every GRIB message for a parameter.
 
     cfgrib merges every step of a parameter into one array and drops the
     attributes that differ between messages, so `startStep` and `stepRange`
     are absent from the merged variable. eccodes reads each message as
     encoded, which is what the accumulation mode has to be decided from.
 
-    A cumulative accumulation starts at step 0 in every message. Anything
-    else is a per-interval total, so one of the non-zero start steps is
-    reported instead.
+    Returns a dict mapping forecast step (endStep) -> GRIB metadata for that message.
+    This allows associating metadata with each decoded forecast step for diagnostics.
     """
     messages: list[dict[str, Any]] = []
 
@@ -287,10 +328,14 @@ def read_grib_metadata(path: str, short_name: str) -> dict[str, Any]:
                 if eccodes.codes_get(gid, "shortName") != short_name:
                     continue
                 try:
+                    end_step = eccodes.codes_get(gid, "endStep")
+                    start_step = eccodes.codes_get(gid, "startStep")
                     messages.append(
                         {
+                            "step": int(end_step),
                             "GRIB_stepType": eccodes.codes_get(gid, "stepType"),
-                            "GRIB_startStep": eccodes.codes_get(gid, "startStep"),
+                            "GRIB_startStep": start_step,
+                            "GRIB_endStep": end_step,
                             "GRIB_stepRange": eccodes.codes_get(gid, "stepRange"),
                         }
                     )
@@ -302,10 +347,8 @@ def read_grib_metadata(path: str, short_name: str) -> dict[str, Any]:
     if not messages:
         raise IngestError(f"{short_name}: no GRIB messages found in {path}")
 
-    starts = {message["GRIB_startStep"] for message in messages}
-    if starts == {0}:
-        return messages[0]
-    return next(message for message in messages if message["GRIB_startStep"] != 0)
+    # Build dict keyed by endStep (forecast step), detecting duplicates.
+    return _build_step_metadata_dict(messages, short_name)
 
 
 def values_by_step(field: xr.DataArray, name: str) -> tuple[dict[int, Any], dict[str, Any]]:
@@ -452,7 +495,7 @@ class Supabase:
 def build_rows(cycle: datetime, dataset_dir: str, client: Client) -> list[dict[str, Any]]:
     """Download, decode, interpolate and normalise one forecast cycle."""
     fields: dict[str, tuple[dict[int, Any], dict[str, Any]]] = {}
-    precipitation_metadata: dict[str, Any] = {}
+    precipitation_step_metadata: dict[int, dict[str, Any]] = {}
 
     for param in ("2t", "10u", "10v", "msl", "tp"):
         path = os.path.join(dataset_dir, f"{param}.grib2")
@@ -460,7 +503,7 @@ def build_rows(cycle: datetime, dataset_dir: str, client: Client) -> list[dict[s
         field = open_param(path, param)
         fields[param] = values_by_step(field, param)
         if param == "tp":
-            precipitation_metadata = read_grib_metadata(path, param)
+            precipitation_step_metadata = read_grib_metadata(path, param)
 
     rows: list[dict[str, Any]] = []
 
@@ -504,8 +547,12 @@ def build_rows(cycle: datetime, dataset_dir: str, client: Client) -> list[dict[s
         raw_mm = to_millimetres(
             [sample_point(tp_fields[step], lat, lon, "nearest") for step in steps]
         )
-        mode = detect_mode(precipitation_metadata)
-        for step, millimetres in interval_totals(raw_mm, steps, mode):
+        # Select mode metadata using shared helper (preserves original semantics).
+        first_meta = _select_mode_metadata(precipitation_step_metadata)
+        mode = detect_mode(first_meta)
+        for step, millimetres in interval_totals(
+            raw_mm, steps, mode, step_metadata=precipitation_step_metadata
+        ):
             add(city, "precipitation", "mm", step, millimetres, "nearest")
 
     check_complete(rows)

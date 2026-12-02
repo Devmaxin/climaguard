@@ -77,7 +77,11 @@ def detect_mode(attrs: Mapping[str, Any]) -> str:
 
 
 def interval_totals(
-    values: Sequence[float], steps: Sequence[int], mode: str
+    values: Sequence[float],
+    steps: Sequence[int],
+    mode: str,
+    *,
+    step_metadata: Mapping[int, Mapping[str, Any]] | None = None,
 ) -> list[tuple[int, float]]:
     """Turn a precipitation series into (step, mm) pairs for each interval.
 
@@ -90,6 +94,10 @@ def interval_totals(
 
     Raises ValueError if a cumulative series decreases, which would mean the
     mode was misdetected and differencing would produce negative rainfall.
+
+    Optional `step_metadata` maps forecast step -> GRIB metadata dict.
+    When provided and a decrease beyond tolerance is detected, the metadata
+    for the involved steps is included in the error message for diagnostics.
     """
     if len(values) != len(steps):
         raise ValueError(
@@ -109,11 +117,23 @@ def interval_totals(
         step, value = ordered[index]
         delta = float(value) - float(prev_value)
         if delta < -NEGATIVE_TOLERANCE_MM:
+            meta_parts: list[str] = []
+            if step_metadata is not None:
+                for meta_step in (prev_step, step):
+                    meta = step_metadata.get(int(meta_step))
+                    if meta:
+                        parts = []
+                        for k in ("GRIB_stepType", "GRIB_startStep", "GRIB_endStep", "GRIB_stepRange"):
+                            if k in meta:
+                                parts.append(f"{k}={meta[k]}")
+                        if parts:
+                            meta_parts.append(f"step {meta_step}: {', '.join(parts)}")
+            meta_str = f" [{'; '.join(meta_parts)}]" if meta_parts else ""
             raise ValueError(
                 "cumulative precipitation decreased "
                 f"from step {prev_step} ({prev_value} mm) to step {step} ({value} mm), "
                 f"a drop of {abs(delta):.4f} mm beyond the {NEGATIVE_TOLERANCE_MM} mm "
-                "packing tolerance; the accumulation mode was probably misdetected"
+                f"packing tolerance{meta_str}; the accumulation mode was probably misdetected"
             )
         totals.append((int(step), max(delta, 0.0)))
     return totals
