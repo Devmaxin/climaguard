@@ -45,7 +45,7 @@ const accessibilityPrinciples = [
 ] as const
 
 function DesignSystemPage() {
-  useDocumentTitle('Design foundation')
+  useDocumentTitle('Design system')
   const { theme } = useTheme()
 
   return (
@@ -58,7 +58,7 @@ function DesignSystemPage() {
                 variant="outline"
                 className="uppercase tracking-[0.16em]"
               >
-                Design foundation · v0.1
+                Design system
               </Badge>
               <h1 className="mt-5 text-4xl leading-[1.02] sm:text-5xl">
                 Foundation, made visible.

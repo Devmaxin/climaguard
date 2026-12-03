@@ -26,16 +26,17 @@ const foundationItems = [
   {
     icon: Route,
     title: 'Routing',
-    description: 'Home, foundation reference and a considered 404 route.',
+    description: 'Public pages, auth, onboarding, the dashboard and a considered 404 route.',
     status: 'Ready',
     state: 'ready',
   },
   {
     icon: Database,
     title: 'Climate data',
-    description: 'Deferred until a trustworthy, free source is selected.',
-    status: 'Deferred',
-    state: 'deferred',
+    description:
+      'Stored ECMWF forecasts drive wind-risk assessments for the three launch cities. Other hazards are not assessed.',
+    status: 'Live',
+    state: 'ready',
   },
 ] as const
 
@@ -57,13 +58,13 @@ function FoundationStatus() {
               The foundation is in place.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-fog sm:text-base">
-              Every layer that follows inherits from this base. Data and
-              services stay intentionally disconnected until they can be added
-              without inventing certainty.
+              The design system, app shell and routing are in place. Stored ECMWF
+              forecasts now serve wind-risk assessments for the three launch
+              cities; every other hazard remains explicitly out of scope.
             </p>
           </div>
           <Badge variant="outline" className="uppercase tracking-[0.14em]">
-            v0.1.0 · foundation
+            Live · wind risk only
           </Badge>
         </div>
 

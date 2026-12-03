@@ -11,6 +11,29 @@ export const productNavigation: NavigationItem[] = [
 
 export const utilityNavigation: NavigationItem[] = [
   { label: 'Overview', to: '/', end: true },
-  { label: 'Foundation', to: '/system' },
+  { label: 'Design system', to: '/system' },
   { label: 'Receipts', to: '/receipts' },
 ]
+
+export type NavigationLocation = {
+  pathname: string
+  hash: string
+}
+
+/**
+ * A route is active only when both its path and its hash match. Hash links such
+ * as `/#how-it-works` therefore cannot all light up just because the visitor is
+ * on the homepage.
+ */
+export function isNavigationItemActive(
+  item: NavigationItem,
+  location: NavigationLocation,
+): boolean {
+  const [pathname, hash] = item.to.split('#')
+  const targetPath = pathname || '/'
+
+  if (location.pathname !== targetPath) return false
+  if (!hash) return true
+
+  return location.hash === `#${hash}`
+}

@@ -14,6 +14,13 @@ import {
 import { forecastAge, formatReference } from '@/lib/climate/format'
 import type { CityKey } from '@/lib/supabase/database.types'
 
+// The outlook renders eight 3-hour steps, so it covers a 24-hour window. Keep
+// the slice and the heading in sync so the card never claims a longer horizon
+// than it actually displays.
+const TIMELINE_STEPS = 8
+const STEP_HOURS = 3
+const TIMELINE_HOURS = TIMELINE_STEPS * STEP_HOURS
+
 const COMPASS = [
   'N',
   'NNE',
@@ -102,7 +109,7 @@ function ClimateForecastCard({ cityKey, cityName }: { cityKey: CityKey; cityName
         <div>
           <p className="eyebrow">Forecast · {cityName}</p>
           <h2 className="mt-2 font-display text-lg font-semibold tracking-[-0.02em] text-foreground">
-            Next 72 hours
+            Next {TIMELINE_HOURS} hours
           </h2>
         </div>
 
@@ -163,7 +170,7 @@ function ForecastBody({ snapshot }: { snapshot: ClimateSnapshot }) {
   const pressure = closestPoint(snapshot.points, 'pressure_msl', now)
   const precipitation = closestPoint(snapshot.points, 'precipitation', now)
 
-  const timeline = seriesFrom(snapshot.points, 'temperature_2m', now).slice(0, 8)
+  const timeline = seriesFrom(snapshot.points, 'temperature_2m', now).slice(0, TIMELINE_STEPS)
   const rainByStep = new Map(
     seriesFrom(snapshot.points, 'precipitation', now).map((point) => [
       point.validTime,

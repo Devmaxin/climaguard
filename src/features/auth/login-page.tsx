@@ -1,5 +1,5 @@
 import { Loader2, LogIn } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { AuthCard, AuthNotice } from '@/features/auth/auth-card'
@@ -24,6 +24,8 @@ function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const emailRef = useRef<HTMLInputElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
 
   const redirectTo = (location.state as RedirectState | null)?.from ?? '/app'
 
@@ -38,6 +40,11 @@ function LoginPage() {
     if (emailError || passwordError) {
       setFieldErrors({ email: emailError ?? undefined, password: passwordError ?? undefined })
       setFormError(null)
+
+      // Focus after the error messages render so `aria-describedby` resolves.
+      // A timer (not rAF) still runs when the window is backgrounded.
+      const firstInvalid = emailError ? emailRef : passwordRef
+      setTimeout(() => firstInvalid.current?.focus(), 0)
       return
     }
 
@@ -92,6 +99,7 @@ function LoginPage() {
         <Field>
           <Label htmlFor="login-email">Email</Label>
           <Input
+            ref={emailRef}
             id="login-email"
             name="email"
             type="email"
@@ -114,6 +122,7 @@ function LoginPage() {
         <Field>
           <Label htmlFor="login-password">Password</Label>
           <PasswordInput
+            ref={passwordRef}
             id="login-password"
             name="password"
             autoComplete="current-password"
@@ -148,7 +157,7 @@ function LoginPage() {
         New to ClimaGuard?{' '}
         <Link
           to="/signup"
-          className="font-medium text-cyan-ink underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center px-1 font-medium text-cyan-ink underline-offset-4 hover:underline"
         >
           Create an account
         </Link>

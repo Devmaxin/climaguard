@@ -26,9 +26,9 @@ function AuthCard({ eyebrow, title, description, children, className }: AuthCard
 
       <div className="p-6 sm:p-8">
         <p className="eyebrow">{eyebrow}</p>
-        <h2 className="mt-3 font-display text-2xl font-semibold tracking-[-0.03em] text-foreground">
+        <h1 className="mt-3 font-display text-2xl font-semibold tracking-[-0.03em] text-foreground">
           {title}
-        </h2>
+        </h1>
         <p className="mt-2 text-sm leading-relaxed text-fog">{description}</p>
 
         <div className="mt-7">{children}</div>

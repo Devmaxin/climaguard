@@ -22,10 +22,10 @@ function HeroSection() {
     <section aria-labelledby="hero-heading" className="relative">
       <Container className="grid gap-14 pb-20 pt-14 sm:pb-24 sm:pt-20 xl:grid-cols-[1.2fr_0.8fr] xl:items-center xl:gap-12 xl:pb-28 xl:pt-24">
         <div className="max-w-2xl animate-rise">
-          <Badge className="max-w-full gap-2 whitespace-normal text-[0.6rem] uppercase tracking-[0.16em]">
+          <Badge className="max-w-full gap-2 whitespace-normal break-words text-left text-[0.6rem] uppercase tracking-[0.16em]">
             <span
               aria-hidden="true"
-              className="size-1.5 rounded-full bg-cyan"
+              className="size-1.5 shrink-0 rounded-full bg-cyan"
             />
             Three launch cities · Wind risk
           </Badge>

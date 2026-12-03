@@ -30,7 +30,7 @@ function NotFoundPage() {
         </h1>
         <p className="mt-4 max-w-md text-sm leading-relaxed text-fog sm:text-base">
           The page you are looking for does not exist in this build. Head back
-          to the overview, or review the design foundation.
+          to the overview, or review the design system.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Button asChild>
@@ -40,7 +40,7 @@ function NotFoundPage() {
             </Link>
           </Button>
           <Button asChild variant="secondary">
-            <Link to="/system">View the foundation</Link>
+            <Link to="/system">View the design system</Link>
           </Button>
         </div>
       </Container>

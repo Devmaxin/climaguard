@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { BrandLockup } from '@/components/brand/brand'
 import { Container } from '@/components/layout/container'
@@ -6,11 +6,12 @@ import { MobileNav } from '@/components/layout/mobile-nav'
 import { Button } from '@/components/ui/button'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { useAuth } from '@/hooks/use-auth'
-import { productNavigation } from '@/lib/navigation'
+import { isNavigationItemActive, productNavigation } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
 function SiteHeader() {
 const { status } = useAuth()
+const location = useLocation()
 const signedIn = status === 'authenticated'
 
 return (
@@ -31,22 +32,25 @@ wordmarkClassName="hidden text-base sm:inline"
 aria-label="Primary"
 className="hidden items-center gap-1 md:flex"
 >
-{productNavigation.map((item) => (
-<NavLink
+{productNavigation.map((item) => {
+const active = isNavigationItemActive(item, location)
+
+return (
+<Link
 key={item.to}
 to={item.to}
-className={({ isActive }) =>
-cn(
+aria-current={active ? 'page' : undefined}
+className={cn(
 'rounded-full px-3 py-2 text-xs font-medium transition-colors',
 'text-fog hover:bg-veil hover:text-foreground',
 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-ink',
-isActive && 'text-foreground',
-)
-}
+active && 'text-foreground',
+)}
 >
 {item.label}
-</NavLink>
-))}
+</Link>
+)
+})}
 </nav>
 
 <div className="flex shrink-0 items-center gap-2">
@@ -55,7 +59,7 @@ Stored forecasts
 </span>
 <ThemeToggle />
 {signedIn ? (
-<Button asChild variant="default" size="sm">
+<Button asChild variant="default" size="sm" className="min-h-11 md:min-h-8">
 <Link to="/app">Open app</Link>
 </Button>
 ) : (
@@ -68,7 +72,7 @@ className="hidden sm:inline-flex"
 >
 <Link to="/login">Sign in</Link>
 </Button>
-<Button asChild variant="default" size="sm">
+<Button asChild variant="default" size="sm" className="min-h-11 md:min-h-8">
 <Link to="/signup">Create account</Link>
 </Button>
 </>

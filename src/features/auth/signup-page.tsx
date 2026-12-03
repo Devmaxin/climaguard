@@ -1,5 +1,5 @@
 import { Loader2, MailCheck, UserPlus } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { AuthCard, AuthNotice } from '@/features/auth/auth-card'
@@ -37,6 +37,12 @@ function SignUpPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [confirmationSentTo, setConfirmationSentTo] = useState<string | null>(null)
+  const [validationMessage, setValidationMessage] = useState<string | null>(null)
+  const [validationAttempt, setValidationAttempt] = useState(0)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const emailRef = useRef<HTMLInputElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
+  const confirmationRef = useRef<HTMLInputElement>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -53,11 +59,37 @@ function SignUpPage() {
     if (errors.displayName || errors.email || errors.password || errors.confirmation) {
       setFieldErrors(errors)
       setFormError(null)
+
+      const messages = [
+        errors.displayName,
+        errors.email,
+        errors.password,
+        errors.confirmation,
+      ].filter((message): message is string => Boolean(message))
+
+      setValidationMessage(
+        messages.length === 1
+          ? `There is 1 problem with this form. ${messages[0]}`
+          : `There are ${messages.length} problems with this form. ${messages[0]}`,
+      )
+      setValidationAttempt((current) => current + 1)
+
+      // Focus after the error messages render so `aria-describedby` resolves.
+      // A timer (not rAF) still runs when the window is backgrounded.
+      const firstInvalid = errors.displayName
+        ? nameRef
+        : errors.email
+          ? emailRef
+          : errors.password
+            ? passwordRef
+            : confirmationRef
+      setTimeout(() => firstInvalid.current?.focus(), 0)
       return
     }
 
     setFieldErrors({})
     setFormError(null)
+    setValidationMessage(null)
     setSubmitting(true)
 
     const trimmedEmail = email.trim()
@@ -147,9 +179,16 @@ function SignUpPage() {
       ) : null}
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        {validationMessage ? (
+          <p key={validationAttempt} role="alert" className="sr-only">
+            {validationMessage}
+          </p>
+        ) : null}
+
         <Field>
           <Label htmlFor="signup-name">Your name</Label>
           <Input
+            ref={nameRef}
             id="signup-name"
             name="name"
             autoComplete="name"
@@ -169,6 +208,7 @@ function SignUpPage() {
         <Field>
           <Label htmlFor="signup-email">Email</Label>
           <Input
+            ref={emailRef}
             id="signup-email"
             name="email"
             type="email"
@@ -191,6 +231,7 @@ function SignUpPage() {
         <Field>
           <Label htmlFor="signup-password">Password</Label>
           <PasswordInput
+            ref={passwordRef}
             id="signup-password"
             name="new-password"
             autoComplete="new-password"
@@ -215,6 +256,7 @@ function SignUpPage() {
         <Field>
           <Label htmlFor="signup-confirm">Confirm password</Label>
           <PasswordInput
+            ref={confirmationRef}
             id="signup-confirm"
             name="confirm-password"
             autoComplete="new-password"
@@ -249,7 +291,7 @@ function SignUpPage() {
         Already have an account?{' '}
         <Link
           to="/login"
-          className="font-medium text-cyan-ink underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center px-1 font-medium text-cyan-ink underline-offset-4 hover:underline"
         >
           Sign in
         </Link>

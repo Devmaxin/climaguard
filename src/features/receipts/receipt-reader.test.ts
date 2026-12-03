@@ -11,7 +11,14 @@ import {
   evaluateCircuit,
   readReceipt,
 } from './receipt-reader.ts'
-import { FIXTURE_RECEIPTS, shortHex, storageReadView, toDisplay } from './receipt-types.ts'
+import {
+  explorerTransactionUrl,
+  FIXTURE_RECEIPTS,
+  shortHex,
+  storageReadView,
+  toDisplay,
+  X_LAYER_EXPLORER_TX,
+} from './receipt-types.ts'
 
 const POLICY_ID = `0x${'11'.repeat(32)}`
 const PROCESSOR = `0x${'22'.repeat(20)}`
@@ -204,5 +211,32 @@ describe('receipt fixtures', () => {
 
   it('shortens hashes for display without losing the ends', () => {
     assert.equal(shortHex(`0x${'ab'.repeat(32)}`, 6, 4), '0xabab…abab')
+  })
+})
+
+describe('explorer transaction links', () => {
+  const hash = `0x${'ab'.repeat(32)}`
+
+  it('builds a transaction URL for a real 32-byte hash', () => {
+    assert.equal(
+      explorerTransactionUrl(hash, 'confirmed'),
+      `${X_LAYER_EXPLORER_TX}${hash}`,
+    )
+    assert.equal(explorerTransactionUrl(hash, 'pending'), `${X_LAYER_EXPLORER_TX}${hash}`)
+  })
+
+  it('never links a fixture, a storage read or a placeholder', () => {
+    assert.equal(explorerTransactionUrl(hash, 'fixture'), null)
+    assert.equal(explorerTransactionUrl('—', 'unverified'), null)
+    assert.equal(explorerTransactionUrl(`0x${'00'.repeat(32)}`, 'pending'), null)
+    assert.equal(explorerTransactionUrl(`0x${'ab'.repeat(31)}`, 'confirmed'), null)
+    assert.equal(explorerTransactionUrl(`0x${'zz'.repeat(32)}`, 'confirmed'), null)
+  })
+
+  it('keeps every fixture row unlinked', () => {
+    for (const fixture of FIXTURE_RECEIPTS) {
+      const display = toDisplay(fixture.view, 'fixture')
+      assert.equal(explorerTransactionUrl(display.txHash, display.verification), null)
+    }
   })
 })

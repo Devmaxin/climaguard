@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { evaluateCircuit, readReceipt, type RpcResult } from '@/features/receipts/receipt-reader'
 import {
+  explorerTransactionUrl,
   FIXTURE_NOTICE,
   FIXTURE_RECEIPTS,
   formatTimestamp,
@@ -23,26 +24,49 @@ const RPC_URL = (import.meta.env.VITE_CLIMAGUARD_RECEIPT_RPC_URL as string | und
 const RECEIPT_CONTRACT = import.meta.env.VITE_CLIMAGUARD_RECEIPT_CONTRACT as string | undefined
 const PROCESSOR = import.meta.env.VITE_CLIMAGUARD_RECEIPT_PROCESSOR as string | undefined
 
-const EXPLORER = 'https://web3.okx.com/explorer/xlayer/tx/'
-
 type LiveState =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'error'; error: string }
   | { kind: 'loaded'; record: ReceiptRecord; output: RpcResult<number> }
 
-function Field({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
+function Field({
+  label,
+  value,
+  mono = true,
+  href,
+  linkLabel,
+}: {
+  label: string
+  value: string
+  mono?: boolean
+  href?: string
+  linkLabel?: string
+}) {
   return (
     <div className="flex flex-col gap-1 border-b border-hairline/60 py-3 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
       <dt className="text-xs uppercase tracking-[0.14em] text-haze">{label}</dt>
       <dd className={mono ? 'break-all font-mono text-sm text-foreground' : 'text-sm text-foreground'}>
         {value}
+        {href ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={linkLabel ?? `View ${label.toLowerCase()} on the X Layer explorer`}
+            className="ml-2 inline-flex items-center align-baseline text-cyan-ink hover:underline"
+          >
+            <ExternalLink aria-hidden className="size-3" />
+          </a>
+        ) : null}
       </dd>
     </div>
   )
 }
 
 function ReceiptCard({ display, tone }: { display: ReceiptDisplay; tone: 'fixture' | 'live' }) {
+  const txUrl = tone === 'live' ? explorerTransactionUrl(display.txHash, display.verification) : null
+
   return (
     <Card>
       <CardHeader className="gap-3">
@@ -61,7 +85,12 @@ function ReceiptCard({ display, tone }: { display: ReceiptDisplay; tone: 'fixtur
           <Field label="Processor" value={display.processor} />
           <Field label="Circuit ID" value={display.circuitId} mono={false} />
           <Field label="Policy" value={`${display.policyId} · v${display.policyVersion}`} />
-          <Field label="Transaction" value={display.txHash} />
+          <Field
+            label="Transaction"
+            value={display.txHash}
+            href={txUrl ?? undefined}
+            linkLabel="View transaction on the X Layer explorer"
+          />
           <Field label="Block" value={display.blockNumber} mono={false} />
           <Field label="Inputs" value={display.inputs} />
           <Field label="Circuit output" value={display.decision} mono={false} />
@@ -115,7 +144,7 @@ function ReceiptViewerPage() {
   }
 
   return (
-    <main className="pb-24 pt-28">
+    <div className="pb-24 pt-28">
       <Container className="flex flex-col gap-10">
         <header className="flex max-w-3xl flex-col gap-4">
           <Badge variant="heat">Phase 1.2 preview</Badge>
@@ -260,14 +289,12 @@ function ReceiptViewerPage() {
           )}
 
           <p className="text-xs text-haze">
-            Explorer links appear only for a live receipt.{' '}
-            <a className="inline-flex items-center gap-1 text-cyan-ink hover:underline" href={EXPLORER} target="_blank" rel="noreferrer">
-              X Layer explorer <ExternalLink aria-hidden className="size-3" />
-            </a>
+            Explorer links appear only when a live receipt includes a transaction hash. Fixture
+            rows and storage reads have no transaction to link to.
           </p>
         </section>
       </Container>
-    </main>
+    </div>
   )
 }
 

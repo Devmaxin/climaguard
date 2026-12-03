@@ -48,7 +48,7 @@ function HowItWorksSection() {
             title="From raw signal to useful action."
             description="A deliberate pipeline keeps numerical risk decisions deterministic, with every explanation traceable to the same rules."
           />
-          <Badge variant="muted" className="w-fit">
+          <Badge variant="muted" className="w-fit max-w-full whitespace-normal text-left leading-relaxed">
             Wind risk assessed · other hazards not assessed
           </Badge>
         </div>

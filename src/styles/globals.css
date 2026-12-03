@@ -38,7 +38,9 @@ color-scheme: dark;
 --cg-cyan-ink: #35c6d9;
 --cg-lime-ink: #a3e635;
 --cg-heat-ink: #ff9f43;
---cg-danger-ink: #f05d65;
+/* Lifted from #f05d65 so danger text clears 4.5:1 on dark surfaces and
+   danger-tinted panels without changing the brand colour used for fills. */
+--cg-danger-ink: #ff6b73;
 
 /* Surfaces and depth */
 --cg-veil: rgb(255 255 255 / 0.04);
@@ -77,8 +79,8 @@ color-scheme: light;
 --cg-line: var(--cg-line-light);
 
 --cg-cyan-ink: #0e7490;
---cg-lime-ink: #4d7c0f;
---cg-heat-ink: #b45309;
+--cg-lime-ink: #4a760e;
+--cg-heat-ink: #ad4b08;
 --cg-danger-ink: #b91c1c;
 
 --cg-veil: rgb(11 21 34 / 0.035);

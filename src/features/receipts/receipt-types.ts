@@ -134,6 +134,23 @@ export function shortHex(value: string, head = 10, tail = 8): string {
   return `${value.slice(0, head)}…${value.slice(-tail)}`
 }
 
+export const X_LAYER_EXPLORER_TX = 'https://web3.okx.com/explorer/xlayer/tx/'
+
+/**
+ * Build an explorer link only for a real 32-byte transaction hash. Fixture rows,
+ * storage reads and placeholder values must never produce a bare `/tx/` URL.
+ */
+export function explorerTransactionUrl(
+  txHash: string,
+  verification: ReceiptDisplay['verification'],
+): string | null {
+  if (verification === 'fixture') return null
+  if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) return null
+  if (/^0+$/.test(txHash.slice(2))) return null
+
+  return `${X_LAYER_EXPLORER_TX}${txHash.toLowerCase()}`
+}
+
 /**
  * Wrap a record that was read straight from contract storage.
  *

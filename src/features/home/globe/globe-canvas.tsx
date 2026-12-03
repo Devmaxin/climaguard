@@ -50,6 +50,12 @@ const GLOBE_RADIUS = 1
 const DOT_RADIUS = 1.006
 const MARKER_RADIUS = 1.018
 
+// A full revolution takes roughly 2.6 minutes: slow enough to read as ambient
+// drift rather than a carousel. Idle rotation waits two seconds after the last
+// direct interaction so it never fights a drag, scroll or marker selection.
+const IDLE_ROTATION_RAD_PER_SECOND = 0.04
+const IDLE_RESUME_DELAY_MS = 2000
+
 const landVertexShader = `
   uniform float uSize;
   uniform float uScale;
@@ -356,6 +362,28 @@ function GlobeCanvas({
     let movedDistance = 0
     const markerScreens = cities.map(() => ({ x: 0, y: 0, visible: false }))
 
+    let idleYaw = 0
+    let lastInteractionAt = performance.now()
+    let idleResumeTimer: number | null = null
+
+    const clearIdleResume = () => {
+      if (idleResumeTimer !== null) {
+        window.clearTimeout(idleResumeTimer)
+        idleResumeTimer = null
+      }
+    }
+
+    const noteInteraction = (now = performance.now()) => {
+      lastInteractionAt = now
+      clearIdleResume()
+    }
+
+    const isIdle = (now: number) =>
+      !dragging &&
+      !reducedMotion &&
+      visible &&
+      now - lastInteractionAt >= IDLE_RESUME_DELAY_MS
+
     const updateLabels = () => {
       const halfWidth = size.width / 2
       const halfHeight = size.height / 2
@@ -392,11 +420,11 @@ function GlobeCanvas({
     const targetAngles = () =>
       selectedCityRef.current
         ? {
-            yaw: initialOrientation.yaw + dragYaw,
+            yaw: initialOrientation.yaw + dragYaw + idleYaw,
             pitch: initialOrientation.pitch + dragPitch,
           }
         : {
-            yaw: initialOrientation.yaw + scrollProgress * 0.55 + dragYaw,
+            yaw: initialOrientation.yaw + scrollProgress * 0.55 + dragYaw + idleYaw,
             pitch: initialOrientation.pitch + scrollProgress * 0.07 + dragPitch,
           }
 
@@ -434,18 +462,45 @@ function GlobeCanvas({
     const stop = () => {
       frameRequested = false
       cancelAnimationFrame(animationFrame)
+      clearIdleResume()
+    }
+
+    const scheduleIdleResume = () => {
+      clearIdleResume()
+
+      if (disposed || !visible || reducedMotion || dragging) return
+
+      const remaining = IDLE_RESUME_DELAY_MS - (performance.now() - lastInteractionAt)
+      if (remaining <= 0) {
+        schedule()
+        return
+      }
+
+      idleResumeTimer = window.setTimeout(() => {
+        idleResumeTimer = null
+        if (disposed || !visible || reducedMotion || dragging) return
+        schedule()
+      }, remaining)
     }
 
     const start = () => {
       if (reducedMotion) {
         renderFrame()
-      } else {
+        return
+      }
+
+      lastTime = performance.now()
+
+      if (isIdle(lastTime)) {
         schedule()
+      } else {
+        scheduleIdleResume()
       }
     }
 
-    // Frames are requested only while the camera is easing toward a drag or
-    // scroll target. An idle, visible globe draws nothing until it changes.
+    // While idle the loop runs continuously at the idle speed. During a drag,
+    // scroll or the two-second pause it stops as soon as the camera settles,
+    // so no frames are spent when nothing is moving.
     const tick = (now: number) => {
       frameRequested = false
       if (disposed || !visible) return
@@ -453,10 +508,16 @@ function GlobeCanvas({
       const delta = Math.min(64, Math.max(0, now - lastTime))
       lastTime = now
 
+      const idle = isIdle(now)
+      if (idle) {
+        idleYaw += IDLE_ROTATION_RAD_PER_SECOND * (delta / 1000)
+      }
+
       renderFrame(delta)
 
       const target = targetAngles()
       if (
+        idle ||
         Math.abs(currentYaw - target.yaw) > 0.0001 ||
         Math.abs(currentPitch - target.pitch) > 0.0001
       ) {
@@ -493,16 +554,20 @@ function GlobeCanvas({
       readScroll()
       if (!visible) return
 
+      noteInteraction()
+
       if (reducedMotion) {
         renderFrame()
       } else {
         schedule()
+        scheduleIdleResume()
       }
     }
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return
 
+      noteInteraction()
       dragging = true
       movedDistance = 0
       pointerX = event.clientX
@@ -517,6 +582,8 @@ function GlobeCanvas({
 
     const onPointerMove = (event: PointerEvent) => {
       if (!dragging) return
+
+      noteInteraction()
 
       const deltaX = event.clientX - pointerX
       const deltaY = event.clientY - pointerY
@@ -570,6 +637,9 @@ function GlobeCanvas({
       if (event.type === 'pointerup' && movedDistance < 6) {
         pickMarker(event)
       }
+
+      noteInteraction()
+      scheduleIdleResume()
     }
 
     const onReducedMotionChange = () => {
@@ -606,16 +676,22 @@ function GlobeCanvas({
       const city = cities.find((entry) => entry.key === cityKey)
 
       if (city) {
+        // Centre the chosen city from the canonical orientation, discarding
+        // any idle drift accumulated before the selection.
+        idleYaw = 0
         const orientation = orientationForCenter(city.latitude, city.longitude)
         dragYaw = wrapAngle(orientation.yaw - initialOrientation.yaw)
         dragPitch = clamp(orientation.pitch - initialOrientation.pitch, -0.55, 0.55)
       }
+
+      noteInteraction()
 
       if (reducedMotion) {
         renderFrame()
       } else {
         lastTime = performance.now()
         schedule()
+        scheduleIdleResume()
       }
     }
 
