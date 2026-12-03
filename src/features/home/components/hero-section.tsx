@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CloudSun,
   Smartphone,
+  Wind,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -41,10 +42,10 @@ function HeroSection() {
           </h1>
 
           <p className="mt-6 max-w-xl text-base leading-relaxed text-fog sm:text-lg">
-            ClimaGuard turns stored ECMWF forecasts into clear wind risk,
-            practical actions and a daily brief for Lagos, Metro Manila and
-            Dhaka. Understand what matters, what is not assessed, and what to do
-            next.
+            ClimaGuard helps people and businesses understand forecast-based weather
+            risks around the places that matter to them, so they can make
+            better-informed daily decisions. Wind risk is the currently assessed
+            hazard.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -57,6 +58,23 @@ function HeroSection() {
             <Button asChild size="lg" variant="secondary">
               <Link to="/#how-it-works">How it works</Link>
             </Button>
+          </div>
+
+          <div className="mt-8 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-cyan-ink">
+              <Wind aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+              Illustrative example — Lagos
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-foreground">
+              <strong className="text-cyan-ink">No strong wind expected.</strong> Peak wind is forecast at 14 km/h,
+              well below the 39 km/h threshold for notable wind risk.
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-fog">
+              Continue with normal plans and check again after the next forecast update.
+            </p>
+            <p className="mt-2 text-[0.62rem] uppercase tracking-[0.14em] text-haze">
+              Stored ECMWF forecast context, not your personal location assessment
+            </p>
           </div>
 
           <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-hairline pt-6 text-xs text-fog">

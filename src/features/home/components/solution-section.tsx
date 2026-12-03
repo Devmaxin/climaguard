@@ -45,7 +45,7 @@ description:
 icon: Database,
 title: 'Traceable data',
 description:
-'Every brief carries its model run, source and licence, available under “How this was assessed”.',
+'Every brief carries its model run, source and licence, available under "How this was assessed".',
 },
 ] as const
 
@@ -80,6 +80,14 @@ function SolutionSection() {
               </p>
             </div>
           ))}
+        </div>
+
+        <div className="mt-12">
+          <p className="text-center text-sm leading-relaxed text-fog max-w-2xl mx-auto">
+            The current active assessment is <strong className="text-foreground">wind risk</strong>.
+            Flood, heat, air quality, drought and coastal hazards are explicitly
+            out of scope and marked as not yet assessed.
+          </p>
         </div>
       </Container>
     </section>

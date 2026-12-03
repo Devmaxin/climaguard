@@ -1,5 +1,6 @@
 import { Reveal } from '@/components/motion/reveal'
 import { FinalCtaSection } from '@/features/home/components/final-cta-section'
+import { FirstVisitIntroWrapper } from '@/features/home/components/first-visit-intro'
 import { HeroSection } from '@/features/home/components/hero-section'
 import { HowItWorksSection } from '@/features/home/components/how-it-works-section'
 import { ProblemSection } from '@/features/home/components/problem-section'
@@ -12,6 +13,7 @@ function HomePage() {
 
   return (
     <>
+      <FirstVisitIntroWrapper />
       <HeroSection />
       <Reveal>
         <ProblemSection />

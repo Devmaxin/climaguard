@@ -25,7 +25,7 @@ function HeroVisual() {
 
       <p className="mt-3 flex items-center gap-2 text-[0.6rem] uppercase tracking-[0.16em] text-haze">
         <MousePointer2 aria-hidden="true" className="size-3" strokeWidth={1.75} />
-        Select a city · drag to rotate
+        Select a city to explore its stored forecast
       </p>
     </div>
   )

@@ -3,12 +3,14 @@ import {
   CloudRain,
   Gauge,
   Loader2,
+  Link2,
   RotateCw,
   Sparkles,
   Thermometer,
   Wind,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -190,7 +192,7 @@ function BriefDashboard({ data }: { data: DailyBriefResponse }) {
           id="brief-summary-heading"
           className="mt-2 font-display text-lg font-semibold tracking-[-0.02em] text-foreground"
         >
-          Today at a glance
+          Summary
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-fog sm:text-base">{brief.summary}</p>
       </section>
@@ -243,6 +245,16 @@ function BriefDashboard({ data }: { data: DailyBriefResponse }) {
         </dl>
 
         <TapeoutCheckRow check={data.tapeout} />
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-hairline pt-4">
+          <Link
+            to="/system"
+            className="inline-flex items-center gap-1.5 rounded-sm text-fog underline decoration-hairline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-ink"
+          >
+            <Link2 aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+            Read the technical architecture
+          </Link>
+        </div>
 
         <p className="mt-4 border-t border-hairline pt-4 text-xs leading-relaxed text-haze">
           Modelled values, not observations; no warranty and no implied endorsement by the data

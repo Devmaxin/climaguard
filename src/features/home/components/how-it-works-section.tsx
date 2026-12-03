@@ -1,4 +1,4 @@
-import { Activity, BellRing, Database, ShieldCheck } from 'lucide-react'
+import { Activity, BellRing, Database, ShieldCheck, Link2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { Container } from '@/components/layout/container'
@@ -78,6 +78,77 @@ function HowItWorksSection() {
         </ol>
 
         <BeaufortExplorer />
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <section aria-labelledby="tapeout-heading" className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
+            <h3 id="tapeout-heading" className="font-display text-lg font-medium tracking-tight text-foreground">
+              Independent logic verification with TapeOut on X Layer
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-fog">
+              ClimaGuard assesses forecast wind conditions using its deterministic
+              risk engine. A TapeOut circuit deployed on X Layer independently
+              evaluates the corresponding threshold comparison. ClimaGuard compares
+              the circuit result with its own expected result.
+            </p>
+            <ul className="mt-4 space-y-2 text-xs leading-relaxed text-fog">
+              <li className="flex items-start gap-2">
+                <span aria-hidden="true" className="size-1.5 mt-1.5 shrink-0 rounded-full bg-cyan" />
+                <span>ClimaGuard retrieves ECMWF data, applies deterministic assessment, determines expected threshold result.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span aria-hidden="true" className="size-1.5 mt-1.5 shrink-0 rounded-full bg-cyan" />
+                <span>TapeOut provides the circuit-processing and evaluation mechanism on X Layer Mainnet.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span aria-hidden="true" className="size-1.5 mt-1.5 shrink-0 rounded-full bg-cyan" />
+                <span>X Layer hosts the TapeOut processor contract (0x523db7...A05) and provides blockchain infrastructure.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span aria-hidden="true" className="size-1.5 mt-1.5 shrink-0 rounded-full bg-cyan" />
+                <span>ClimaGuard compares the circuit output against its own expected result — an independent check of the threshold logic.</span>
+              </li>
+            </ul>
+            <Link
+              to="/system"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-sm text-fog underline decoration-hairline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-ink"
+            >
+              <Link2 aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+              Read the technical architecture
+            </Link>
+          </section>
+
+          <section aria-labelledby="evaluation-heading" className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
+            <h3 id="evaluation-heading" className="font-display text-lg font-medium tracking-tight text-foreground">
+              Evaluation flow
+            </h3>
+            <ol className="mt-4 space-y-3 text-sm leading-relaxed text-fog">
+              <li className="flex gap-3">
+                <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">1</span>
+                <span>Forecast input: ECMWF forecast data is retrieved.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">2</span>
+                <span>Risk assessment: ClimaGuard's deterministic engine evaluates wind conditions.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">3</span>
+                <span>Circuit evaluation: Observed wind level and threshold are encoded into the circuit input.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">4</span>
+                <span>X Layer execution: TapeOut processor evaluates the circuit via read-only <code>eth_call</code>.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">5</span>
+                <span>Comparison: ClimaGuard compares circuit output against its expected threshold result.</span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">6</span>
+                <span>User result: App presents the weather-risk outlook and verification status.</span>
+              </li>
+            </ol>
+          </section>
+        </div>
 
         <p className="mt-6 text-xs leading-relaxed text-haze">
           Stored ECMWF forecasts, the deterministic wind-risk assessment and the

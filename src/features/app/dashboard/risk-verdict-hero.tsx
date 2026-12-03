@@ -9,7 +9,8 @@ type Tone = 'calm' | 'attention' | 'caution' | 'muted'
 type Verdict = {
   eyebrow: string
   title: string
-  detail: string
+  whatItMeans: string
+  whatToDo: string
   tone: Tone
   icon?: boolean
 }
@@ -33,8 +34,8 @@ function verdictFor(data: DailyBriefResponse): Verdict {
     return {
       eyebrow: 'Forecast out of date',
       title: `No current risk verdict for ${city}`,
-      detail:
-        'The newest stored forecast is too old to classify safely. ClimaGuard withholds the verdict until fresh data arrives rather than showing a reassuring one.',
+      whatItMeans: 'The newest stored forecast is too old to classify safely. ClimaGuard withholds the verdict until fresh data arrives rather than showing a reassuring one.',
+      whatToDo: 'Check back after the next scheduled forecast update.',
       tone: 'caution',
       icon: true,
     }
@@ -44,8 +45,8 @@ function verdictFor(data: DailyBriefResponse): Verdict {
     return {
       eyebrow: 'No forecast yet',
       title: `No forecast for ${city}`,
-      detail:
-        'Nothing has been ingested for this location, so there is no verdict. This is not a forecast of calm conditions.',
+      whatItMeans: 'Nothing has been ingested for this location, so there is no verdict. This is not a forecast of calm conditions.',
+      whatToDo: 'Check back after the next scheduled forecast update.',
       tone: 'muted',
       icon: true,
     }
@@ -55,11 +56,8 @@ function verdictFor(data: DailyBriefResponse): Verdict {
     return {
       eyebrow: `Wind risk · next ${hours} hours`,
       title: `${storm.label} expected in ${city}`,
-      detail: `Peak wind is ${storm.observedKmh.toFixed(0)} km/h, above the ${storm.thresholdKmh.toFixed(0)} km/h threshold. ${
-        assessment.status === 'incomplete'
-          ? 'Other forecast inputs are incomplete, so other hazards are withheld.'
-          : 'Wind is the only hazard ClimaGuard classifies today.'
-      }`,
+      whatItMeans: `Peak wind is ${storm.observedKmh.toFixed(0)} km/h, above the ${storm.thresholdKmh.toFixed(0)} km/h threshold for notable wind risk. ${assessment.status === 'incomplete' ? 'Other forecast inputs are incomplete, so other hazards are withheld.' : 'Wind is the only hazard ClimaGuard classifies today.'}`,
+      whatToDo: 'Secure loose outdoor items before the wind strengthens. Follow local official advice if conditions change.',
       tone: 'attention',
     }
   }
@@ -68,8 +66,8 @@ function verdictFor(data: DailyBriefResponse): Verdict {
     return {
       eyebrow: `Wind risk · next ${hours} hours`,
       title: 'Risk verdict withheld',
-      detail:
-        'The forecast is missing samples needed to describe this window. ClimaGuard does not estimate a verdict from incomplete data.',
+      whatItMeans: 'The forecast is missing samples needed to describe this window. ClimaGuard does not estimate a verdict from incomplete data.',
+      whatToDo: 'Check back after the next forecast update when more data is available.',
       tone: 'caution',
       icon: true,
     }
@@ -79,7 +77,8 @@ function verdictFor(data: DailyBriefResponse): Verdict {
     return {
       eyebrow: `Wind risk · next ${hours} hours`,
       title: 'No strong wind expected',
-      detail: `Peak wind is ${storm.observedKmh.toFixed(0)} km/h over the next ${hours} hours, below the ${storm.thresholdKmh.toFixed(0)} km/h level for a notable wind risk. Wind is the only hazard ClimaGuard classifies today.`,
+      whatItMeans: `Peak wind is ${storm.observedKmh.toFixed(0)} km/h over the next ${hours} hours, below the ${storm.thresholdKmh.toFixed(0)} km/h level for a notable wind risk. Wind is the only hazard ClimaGuard classifies today.`,
+      whatToDo: 'Continue with your normal plans and check again after the next forecast update.',
       tone: 'calm',
     }
   }
@@ -87,10 +86,8 @@ function verdictFor(data: DailyBriefResponse): Verdict {
   return {
     eyebrow: `Wind risk · next ${hours} hours`,
     title: 'Wind risk not available',
-    detail:
-      storm?.kind === 'unclassified'
-        ? storm.detail
-        : 'The assessment did not return a wind verdict for this window.',
+    whatItMeans: storm?.kind === 'unclassified' ? storm.detail : 'The assessment did not return a wind verdict for this window.',
+    whatToDo: 'Check back after the next forecast update.',
     tone: 'muted',
     icon: true,
   }
@@ -129,8 +126,20 @@ function RiskVerdictHero({ data }: { data: DailyBriefResponse }) {
       >
         {verdict.title}
       </h2>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-fog sm:text-base">
-        {verdict.detail}
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl border border-cyan/20 bg-cyan/[0.06] px-4 py-3">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-cyan-ink">What this means</p>
+          <p className="mt-1 text-sm leading-relaxed text-foreground">{verdict.whatItMeans}</p>
+        </div>
+        <div className="rounded-2xl border border-lime/20 bg-lime/[0.06] px-4 py-3">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-lime-ink">What to do</p>
+          <p className="mt-1 text-sm leading-relaxed text-foreground">{verdict.whatToDo}</p>
+        </div>
+      </div>
+
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-fog sm:text-base">
+        {verdict.whatItMeans}
       </p>
     </section>
   )

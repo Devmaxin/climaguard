@@ -4,6 +4,10 @@ import {
   Eye,
   Keyboard,
   Layers,
+  Wind,
+  Cpu,
+  Globe,
+  BellRing,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -79,6 +83,192 @@ function DesignSystemPage() {
       </section>
 
       <FoundationStatus />
+
+      <section
+        aria-labelledby="architecture-heading"
+        className="py-14 sm:py-20"
+      >
+        <Container>
+          <SectionHeading
+            id="architecture-heading"
+            eyebrow="Architecture"
+            title="How ClimaGuard works."
+            description="ClimaGuard combines climate-risk assessment with independently executed logic verification through TapeOut on X Layer."
+          />
+
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            <section aria-labelledby="climaguard-role-heading" className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
+              <h3 id="climaguard-role-heading" className="font-display text-lg font-medium tracking-tight text-foreground">
+                ClimaGuard
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-fog">
+                Retrieves stored ECMWF forecast data, applies its deterministic
+                wind-risk assessment, determines the expected threshold result,
+                and presents the risk outlook and practical guidance.
+              </p>
+              <ul className="mt-4 space-y-2 text-xs leading-relaxed text-fog">
+                <li className="flex items-start gap-2">
+                  <Wind aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Retrieves ECMWF forecast data for three launch cities</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Wind aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Applies deterministic wind-risk assessment against WMO Beaufort scale</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Wind aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Determines expected threshold result (alert / no alert)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Wind aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Presents risk outlook, practical action, and evidence</span>
+                </li>
+              </ul>
+            </section>
+
+            <section aria-labelledby="tapeout-role-heading" className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
+              <h3 id="tapeout-role-heading" className="font-display text-lg font-medium tracking-tight text-foreground">
+                TapeOut
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-fog">
+                Provides the circuit-processing and evaluation mechanism. Executes
+                the selected circuit and returns its output for comparison.
+              </p>
+              <ul className="mt-4 space-y-2 text-xs leading-relaxed text-fog">
+                <li className="flex items-start gap-2">
+                  <Cpu aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Executes the TapeOut comparator circuit (Atropyle #440)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Cpu aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Returns circuit output (0 or 1) for the encoded threshold comparison</span>
+                </li>
+              </ul>
+            </section>
+
+            <section aria-labelledby="xlayer-role-heading" className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6 lg:col-span-2">
+              <h3 id="xlayer-role-heading" className="font-display text-lg font-medium tracking-tight text-foreground">
+                X Layer
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-fog">
+                Hosts the relevant TapeOut processor contract on X Layer Mainnet.
+                Provides the blockchain infrastructure through which the circuit
+                evaluation is requested and executed via read-only <code>eth_call</code>.
+              </p>
+              <ul className="mt-4 space-y-2 text-xs leading-relaxed text-fog">
+                <li className="flex items-start gap-2">
+                  <Globe aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Network: X Layer Mainnet (Chain ID: 196)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Globe aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Processor: <code>0x523db7bacD35a6EFc384367D66AEC1CBA07a4A05</code></span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Globe aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Circuit ID: 2 (Atropyle #440)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Globe aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
+                  <span>Evaluation method: read-only <code>eth_call</code>, no transaction sent</span>
+                </li>
+              </ul>
+            </section>
+
+            <section aria-labelledby="evaluation-flow-heading" className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6 lg:col-span-2">
+              <h3 id="evaluation-flow-heading" className="font-display text-lg font-medium tracking-tight text-foreground">
+                Evaluation flow
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-fog">
+                A simple visual sequence of how the wind-risk decision is verified:
+              </p>
+              <ol className="mt-4 space-y-3 text-sm leading-relaxed text-fog">
+                <li className="flex gap-3">
+                  <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">1</span>
+                  <span>Forecast input: ECMWF forecast data is retrieved.</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">2</span>
+                  <span>Risk assessment: ClimaGuard's deterministic engine evaluates wind conditions.</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">3</span>
+                  <span>Circuit evaluation: Observed wind level and threshold are encoded into the circuit input.</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">4</span>
+                  <span>X Layer execution: TapeOut processor evaluates the circuit via read-only <code>eth_call</code>.</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">5</span>
+                  <span>Comparison: ClimaGuard compares circuit output against its expected threshold result.</span>
+                </li>
+                <li className="flex gap-3">
+                  <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">6</span>
+                  <span>User result: App presents the weather-risk outlook and verification status.</span>
+                </li>
+              </ol>
+            </section>
+
+            <section aria-labelledby="circuit-details-heading" className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6 lg:col-span-2">
+              <h3 id="circuit-details-heading" className="font-display text-lg font-medium tracking-tight text-foreground">
+                Technical implementation details
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-fog">
+                Verified against live chain state. The circuit performs the comparison <code>(input &amp; 0x0f) &gt;= (input &gt;&gt; 4)</code> over a single input byte.
+              </p>
+              <dl className="mt-4 grid gap-2 text-xs text-fog sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Network</dt>
+                  <dd className="mt-0.5 font-mono">X Layer Mainnet</dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Chain ID</dt>
+                  <dd className="mt-0.5 font-mono">196</dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Processor</dt>
+                  <dd className="mt-0.5 font-mono text-wrap">0x523db7bacD35a6EFc384367D66AEC1CBA07a4A05</dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Circuit ID</dt>
+                  <dd className="mt-0.5 font-mono">2 (Atropyle #440)</dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Circuit</dt>
+                  <dd className="mt-0.5 font-mono"><code>(input &amp; 0x0f) &gt;= (input &gt;&gt; 4)</code></dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Method</dt>
+                  <dd className="mt-0.5">read-only <code>eth_call</code></dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Test vectors</dt>
+                  <dd className="mt-0.5 font-mono"><code>0x66 &rarr; 1</code>, <code>0x65 &rarr; 0</code>, <code>0x6c &rarr; 1</code></dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Verification</dt>
+                  <dd className="mt-0.5">Metadata + netlist hash confirmed</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section aria-labelledby="verification-boundary-heading" className="rounded-2xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 lg:col-span-2">
+              <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <BellRing aria-hidden="true" className="size-4 text-amber-500" />
+                What this check covers
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-fog">
+                The TapeOut check verifies the <strong>threshold comparison only</strong> — whether the
+                observed wind level meets the alert threshold. It does <strong>not</strong> verify the
+                entire forecasting pipeline, the forecast authenticity, the risk engine's other
+                logic, or any hazard beyond wind. The deterministic assessment remains the
+                authoritative source for the user's risk outlook.
+              </p>
+            </section>
+          </div>
+        </Container>
+      </section>
 
       <section
         aria-labelledby="palette-heading"
