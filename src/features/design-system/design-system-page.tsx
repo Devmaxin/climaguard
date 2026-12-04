@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Accessibility,
   Eye,
+  ExternalLink,
   Keyboard,
   Layers,
   Wind,
@@ -48,6 +49,15 @@ const accessibilityPrinciples = [
   },
 ] as const
 
+const TAPEOUT_PROCESSOR_ADDRESS = '0x523db7bacD35a6EFc384367D66AEC1CBA07a4A05'
+const TAPEOUT_PROCESSOR_EXPLORER_URL = `https://web3.okx.com/explorer/xlayer/address/${TAPEOUT_PROCESSOR_ADDRESS}`
+const TAPEOUT_NETLIST_HASH =
+  '0x19adccef7c7b0e6661f36ff9dde8a54d662ce21d5b86207b8e8e2a9005f23a32'
+const TAPEOUT_REPRODUCTION_COMMANDS = [
+  `cast call ${TAPEOUT_PROCESSOR_ADDRESS} "circuitInfo(uint256)((uint32,uint32,uint32,uint32))" 2 --rpc-url https://rpc.xlayer.tech`,
+  `cast call ${TAPEOUT_PROCESSOR_ADDRESS} "eval(uint256,bytes)(bytes)" 2 0x66 --rpc-url https://rpc.xlayer.tech`,
+].join('\n\n')
+
 function DesignSystemPage() {
   useDocumentTitle('Design system')
   const { theme } = useTheme()
@@ -93,7 +103,7 @@ function DesignSystemPage() {
             id="architecture-heading"
             eyebrow="Architecture"
             title="How ClimaGuard works."
-            description="ClimaGuard combines climate-risk assessment with independently executed logic verification through TapeOut on X Layer."
+            description="ClimaGuard combines climate-risk assessment with optional logic verification through TapeOut on X Layer, which runs only when enabled."
           />
 
           <div className="mt-10 grid gap-6 lg:grid-cols-2">
@@ -131,13 +141,14 @@ function DesignSystemPage() {
                 TapeOut
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-fog">
-                Provides the circuit-processing and evaluation mechanism. Executes
-                the selected circuit and returns its output for comparison.
+                Provides the circuit-processing and evaluation mechanism. When
+                enabled, it executes the selected circuit and returns its output
+                for comparison.
               </p>
               <ul className="mt-4 space-y-2 text-xs leading-relaxed text-fog">
                 <li className="flex items-start gap-2">
                   <Cpu aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
-                  <span>Executes the TapeOut comparator circuit (Atropyle #440)</span>
+                  <span>When enabled, executes the TapeOut comparator circuit (Atropyle #440)</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Cpu aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
@@ -152,8 +163,9 @@ function DesignSystemPage() {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-fog">
                 Hosts the relevant TapeOut processor contract on X Layer Mainnet.
-                Provides the blockchain infrastructure through which the circuit
-                evaluation is requested and executed via read-only <code>eth_call</code>.
+                When enabled, provides the blockchain infrastructure through
+                which the circuit evaluation is requested and executed via
+                read-only <code>eth_call</code>.
               </p>
               <ul className="mt-4 space-y-2 text-xs leading-relaxed text-fog">
                 <li className="flex items-start gap-2">
@@ -180,7 +192,8 @@ function DesignSystemPage() {
                 Evaluation flow
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-fog">
-                A simple visual sequence of how the wind-risk decision is verified:
+                A simple visual sequence of how the wind-risk decision is
+                cross-checked when verification is enabled:
               </p>
               <ol className="mt-4 space-y-3 text-sm leading-relaxed text-fog">
                 <li className="flex gap-3">
@@ -193,11 +206,11 @@ function DesignSystemPage() {
                 </li>
                 <li className="flex gap-3">
                   <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">3</span>
-                  <span>Circuit evaluation: Observed wind level and threshold are encoded into the circuit input.</span>
+                  <span>Circuit evaluation: Forecast wind level and threshold are encoded into the circuit input.</span>
                 </li>
                 <li className="flex gap-3">
                   <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">4</span>
-                  <span>X Layer execution: TapeOut processor evaluates the circuit via read-only <code>eth_call</code>.</span>
+                  <span>X Layer execution: When enabled, the TapeOut processor evaluates the circuit via read-only <code>eth_call</code>.</span>
                 </li>
                 <li className="flex gap-3">
                   <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">5</span>
@@ -215,7 +228,9 @@ function DesignSystemPage() {
                 Technical implementation details
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-fog">
-                Verified against live chain state. The circuit performs the comparison <code>(input &amp; 0x0f) &gt;= (input &gt;&gt; 4)</code> over a single input byte.
+                Metadata and netlist were verified against live X Layer chain
+                state at implementation time. When enabled, the circuit performs
+                the comparison <code>(input &amp; 0x0f) &gt;= (input &gt;&gt; 4)</code> over a single input byte.
               </p>
               <dl className="mt-4 grid gap-2 text-xs text-fog sm:grid-cols-2 lg:grid-cols-4">
                 <div>
@@ -253,14 +268,144 @@ function DesignSystemPage() {
               </dl>
             </section>
 
+            <section
+              aria-labelledby="verify-independently-heading"
+              className="rounded-2xl border border-cyan/30 bg-surface p-5 sm:p-6 lg:col-span-2"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="max-w-3xl">
+                  <h3
+                    id="verify-independently-heading"
+                    className="font-display text-lg font-medium tracking-tight text-foreground"
+                  >
+                    Verify independently
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-fog">
+                    This is an existing third-party Atropyle circuit on X Layer.
+                    ClimaGuard supplies the threshold nibble; the circuit performs
+                    only the comparison. Every call below is read-only: no
+                    transaction, receipt or state change is produced.
+                  </p>
+                </div>
+                <Badge
+                  variant="outline"
+                  className="shrink-0 uppercase tracking-[0.14em]"
+                >
+                  Read-only
+                </Badge>
+              </div>
+
+              <dl className="mt-5 grid gap-3 text-xs text-fog sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Network</dt>
+                  <dd className="mt-0.5 font-mono">X Layer Mainnet</dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Chain ID</dt>
+                  <dd className="mt-0.5 font-mono">196</dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Circuit</dt>
+                  <dd className="mt-0.5 font-mono">Atropyle #440 · ID 2</dd>
+                </div>
+                <div>
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">RPC endpoint</dt>
+                  <dd className="mt-0.5 break-all font-mono">https://rpc.xlayer.tech</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Processor</dt>
+                  <dd className="mt-0.5 break-all font-mono">{TAPEOUT_PROCESSOR_ADDRESS}</dd>
+                  <dd className="mt-1">
+                    <a
+                      href={TAPEOUT_PROCESSOR_EXPLORER_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-sm text-cyan-ink underline decoration-cyan-ink/40 underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-ink"
+                    >
+                      View processor on X Layer explorer
+                      <ExternalLink aria-hidden="true" className="size-3" />
+                      <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-[0.62rem] uppercase tracking-[0.14em] text-haze">Metadata</dt>
+                  <dd className="mt-0.5 font-mono">
+                    8 inputs · 1 output · 0 state · 25 gates
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                <div className="rounded-xl border border-hairline bg-midnight/40 p-4">
+                  <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-haze">
+                    Input encoding
+                  </h4>
+                  <code className="mt-2 block break-words font-mono text-xs text-foreground">
+                    input = (alertLevel &lt;&lt; 4) | windLevel
+                  </code>
+                  <p className="mt-2 text-xs leading-relaxed text-fog">
+                    High nibble = alert threshold. Low nibble = forecast wind
+                    level. Alert threshold: Beaufort level 6, corresponding to
+                    39 km/h.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-hairline bg-midnight/40 p-4">
+                  <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-haze">
+                    Test vectors
+                  </h4>
+                  <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs text-fog sm:grid-cols-3">
+                    <li><code>0x65 → 0</code></li>
+                    <li><code>0x66 → 1</code></li>
+                    <li><code>0x67 → 1</code></li>
+                    <li><code>0x68 → 1</code></li>
+                    <li><code>0x6c → 1</code></li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-hairline bg-midnight/40 p-4">
+                <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-haze">
+                  Netlist identity
+                </h4>
+                <p className="mt-2 text-xs leading-relaxed text-fog">
+                  Keccak-256 of the netlist returned by the processor:
+                </p>
+                <code className="mt-2 block break-all font-mono text-xs text-foreground">
+                  {TAPEOUT_NETLIST_HASH}
+                </code>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-hairline bg-midnight/40 p-4">
+                <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-haze">
+                  Reproduce with Foundry cast
+                </h4>
+                <p className="mt-2 text-xs leading-relaxed text-fog">
+                  The repository already uses these read-only commands; no extra
+                  dependency is required.
+                </p>
+                <pre className="mt-2 whitespace-pre-wrap break-all font-mono text-[0.7rem] leading-relaxed text-foreground">
+                  <code>{TAPEOUT_REPRODUCTION_COMMANDS}</code>
+                </pre>
+              </div>
+
+              <p className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-xs leading-relaxed text-fog">
+                <strong className="text-foreground">Optional, off by default.</strong>{' '}
+                This preview does not currently show a per-brief live TapeOut
+                evaluation. This verifies only the threshold comparison, not the
+                forecast, forecast authenticity or the entire risk model.
+              </p>
+            </section>
+
             <section aria-labelledby="verification-boundary-heading" className="rounded-2xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 lg:col-span-2">
               <p className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <BellRing aria-hidden="true" className="size-4 text-amber-500" />
                 What this check covers
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-fog">
-                The TapeOut check verifies the <strong>threshold comparison only</strong> — whether the
-                observed wind level meets the alert threshold. It does <strong>not</strong> verify the
+                When enabled, the TapeOut check verifies the <strong>threshold comparison only</strong> — whether the
+                forecast wind level meets the alert threshold. It does <strong>not</strong> verify the
                 entire forecasting pipeline, the forecast authenticity, the risk engine's other
                 logic, or any hazard beyond wind. The deterministic assessment remains the
                 authoritative source for the user's risk outlook.

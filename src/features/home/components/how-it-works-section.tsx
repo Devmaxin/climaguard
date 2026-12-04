@@ -132,7 +132,7 @@ function HowItWorksSection() {
               </li>
               <li className="flex gap-3">
                 <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">3</span>
-                <span>Circuit evaluation: Observed wind level and threshold are encoded into the circuit input.</span>
+                <span>Circuit evaluation: Forecast wind level and threshold are encoded into the circuit input.</span>
               </li>
               <li className="flex gap-3">
                 <span className="flex shrink-0 items-center justify-center size-7 rounded-full border border-cyan/20 bg-cyan/10 text-cyan-ink text-xs font-semibold">4</span>

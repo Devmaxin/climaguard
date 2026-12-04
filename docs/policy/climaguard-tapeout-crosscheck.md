@@ -1,8 +1,11 @@
 # ClimaGuard — read-only TapeOut cross-check (Phase 1.3)
 
-Status: **implemented, additive, not deployed**. No transaction, no mint, no
-contract, no migration, no spend. Everything below was verified against X Layer
-mainnet with `eth_call` only.
+Status: **read-only client implemented; runtime feature flag disabled.** The
+read-only TapeOut client/integration is implemented in the repository. No custom
+ClimaGuard contract or processor has been deployed. The existing third-party
+Atropyle processor and circuit 2 are already deployed on X Layer and can be
+called independently. No transaction, no mint, no migration, no spend.
+Everything below was verified against X Layer mainnet with `eth_call` only.
 
 ## Why this circuit
 
