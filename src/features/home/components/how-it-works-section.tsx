@@ -155,17 +155,17 @@ function HowItWorksSection() {
           daily brief are connected today. Flood, heat, air quality, drought and
           coastal hazards are left unassessed rather than estimated.
         </p>
-        <p className="mt-2 text-xs leading-relaxed text-haze">
-          A read-only check on X Layer can re-test the same wind decision on a
-          public blockchain, using a circuit someone else deployed. It is
-          optional, switched off by default, and it changes nothing: no
-          transaction is sent, no record is written and your brief never depends
-          on it.{' '}
+        <p className="mt-3 text-xs leading-relaxed text-haze">
+          <strong>Decision verification:</strong> A read-only check on X Layer
+          independently re-evaluates the wind-risk threshold comparison using
+          TapeOut. It is optional, switched off by default, and changes nothing:
+          no transaction is sent, no record is written and your brief never
+          depends on it.{' '}
           <Link
             to="/system"
             className="rounded-sm text-fog underline decoration-hairline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-ink"
           >
-            Read the technical foundation
+            Read the technical architecture
           </Link>
           .
         </p>

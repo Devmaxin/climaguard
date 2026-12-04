@@ -95,15 +95,16 @@ Properties that matter:
 
 - **Optional and off by default.** The check runs only when
   `CLIMAGUARD_TAPEOUT_ENABLED` is exactly the string `true`. Unset, `false`,
-  `TRUE` or anything else disables it with no RPC call and no row in the brief.
+  `TRUE` or anything else disables it with no RPC call; the dashboard then shows
+  a disabled-state Decision Verification notice rather than a result.
 - **Read-only.** No wallet, no key, no write path. **No transaction is signed and
   no receipt is produced** — a read-only evaluation leaves no state, no log and
-  no transaction hash. The UI says so on every row.
+  no transaction hash. The UI says so wherever a check result appears.
 - **Bounded.** The whole check shares one 3,000 ms deadline, issues no retries,
-  and reports `unavailable` rather than a guess. A failure only removes the row;
-  it never affects the brief.
+  and reports `unavailable` rather than a guess. A failure shows that unavailable
+  state; it never affects the brief.
 - **Verified identity.** The processor's metadata and netlist hash are checked
-  before any evaluation, and the row discloses the block the evaluation was
+  before any evaluation, and the evidence discloses the block the evaluation was
   pinned to plus the block the circuit's identity was checked at.
 
 Full detail, including how the encoding and the 256-input verification work:

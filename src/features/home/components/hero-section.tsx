@@ -42,10 +42,12 @@ function HeroSection() {
           </h1>
 
           <p className="mt-6 max-w-xl text-base leading-relaxed text-fog sm:text-lg">
-            ClimaGuard helps people and businesses understand forecast-based weather
-            risks around the places that matter to them, so they can make
-            better-informed daily decisions. Wind risk is the currently assessed
-            hazard.
+            ClimaGuard combines climate-risk intelligence with an independently
+            executable decision-verification capability through TapeOut on X Layer.
+            ECMWF forecast data drives a deterministic wind-risk assessment; when
+            enabled, a TapeOut circuit independently evaluates the threshold
+            comparison, read-only. The result: a clear wind-risk outlook you can act
+            on.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -73,7 +75,7 @@ function HeroSection() {
               Continue with normal plans and check again after the next forecast update.
             </p>
             <p className="mt-2 text-[0.62rem] uppercase tracking-[0.14em] text-haze">
-              Stored ECMWF forecast context, not your personal location assessment
+              Illustrative example — Stored ECMWF forecast context, not your personal location assessment
             </p>
           </div>
 

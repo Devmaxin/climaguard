@@ -95,19 +95,20 @@ the block number it was evaluated at.
 
 - The processor must stay registered with the factory and must keep circuit 2
   with the same netlist. If the netlist changes, the hash check fails and the
-  row shows "not completed" rather than a wrong answer.
+  evidence shows "not completed" rather than a wrong answer.
 - The public RPC must answer. The check has one strict 3 s total budget, no
   retries, and an opt-in switch
   (`CLIMAGUARD_TAPEOUT_ENABLED`, see below) that reports `disabled`, never a fake
   success.
 - Any failure is isolated: the brief text and AI prose are generated independently
-  of the check, and a failure only removes the row.
+  of the check, and a failure shows an unavailable state rather than changing the
+  brief.
 
 ## Configuration
 
 | Variable | Effect |
 | --- | --- |
-| `CLIMAGUARD_TAPEOUT_ENABLED` | Opt-in: only the exact string `true` enables the check. Unset, `false`, `TRUE`, `1` and anything else disable it, with no RPC call and no row in the brief |
+| `CLIMAGUARD_TAPEOUT_ENABLED` | Opt-in: only the exact string `true` enables the check. Unset, `false`, `TRUE`, `1` and anything else disable it, with no RPC call; the dashboard shows a disabled-state Decision Verification notice |
 | `CLIMAGUARD_TAPEOUT_DEADLINE_MS` | Overrides the total budget (default 3000 ms) |
 | `CLIMAGUARD_TAPEOUT_RPC_URL` | Alternate X Layer endpoint |
 

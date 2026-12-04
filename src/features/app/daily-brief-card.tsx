@@ -3,20 +3,19 @@ import {
   CloudRain,
   Gauge,
   Loader2,
-  Link2,
   RotateCw,
   Sparkles,
   Thermometer,
   Wind,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ActionPanel } from '@/features/app/dashboard/action-panel'
 import { DetailsDisclosure } from '@/features/app/dashboard/details-disclosure'
+import { DecisionVerification } from '@/features/app/dashboard/decision-verification'
 import { HazardStatusList } from '@/features/app/dashboard/hazard-status-list'
 import { RiskVerdictHero } from '@/features/app/dashboard/risk-verdict-hero'
 import { requestDailyBrief } from '@/lib/brief/brief-api'
@@ -25,7 +24,6 @@ import type {
   DailyBriefResponse,
   RiskAssessmentStatus,
   RiskEvidenceView,
-  TapeoutCheckView,
 } from '@/lib/brief/brief-contract'
 import type { CityKey } from '@/lib/supabase/database.types'
 
@@ -181,6 +179,10 @@ function BriefDashboard({ data }: { data: DailyBriefResponse }) {
   return (
     <div className="mt-4 flex flex-col gap-4">
       <RiskVerdictHero data={data} />
+      <DecisionVerification
+        check={data.tapeout}
+        assessment={assessment}
+      />
       <ActionPanel actions={brief.actions} />
 
       <section
@@ -244,18 +246,6 @@ function BriefDashboard({ data }: { data: DailyBriefResponse }) {
           </div>
         </dl>
 
-        <TapeoutCheckRow check={data.tapeout} />
-
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-hairline pt-4">
-          <Link
-            to="/system"
-            className="inline-flex items-center gap-1.5 rounded-sm text-fog underline decoration-hairline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-ink"
-          >
-            <Link2 aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-            Read the technical architecture
-          </Link>
-        </div>
-
         <p className="mt-4 border-t border-hairline pt-4 text-xs leading-relaxed text-haze">
           Modelled values, not observations; no warranty and no implied endorsement by the data
           provider. Wind is the only classified hazard in this build; flood, heat, air quality,
@@ -294,102 +284,6 @@ function EvidenceGrid({ evidence }: { evidence: RiskEvidenceView }) {
         value={formatTrend(evidence.pressureTrendHpa, 'hPa')}
       />
     </dl>
-  )
-}
-
-/**
- * Why a read-only check is shown at all: the wind verdict is the one thing a
- * user may act on, so an independent evaluation of the same threshold is worth
- * one line. It is explicitly not a receipt — nothing was sent to the chain.
- */
-const tapeoutReasons: Record<string, string> = {
-  'rpc-unavailable': 'The X Layer RPC could not be reached',
-  timeout: 'The X Layer RPC did not answer within the time allowed',
-  'invalid-response': 'The circuit returned an unexpected response',
-  'metadata-mismatch': 'The processor no longer reports the expected circuit',
-  'netlist-mismatch': 'The circuit on chain no longer matches the expected logic',
-  'mapping-mismatch': 'The encoded level did not match the local rule',
-  'internal-error': 'The check could not run',
-}
-
-/** Identity may be reused for a short window, so name the block it was checked at. */
-function identitySuffix(check: TapeoutCheckView): string {
-  if (check.identityBlock === null) return ''
-  if (check.blockNumber === null || check.identityBlock === check.blockNumber) return ''
-  return ` · circuit identity checked at block ${check.identityBlock}`
-}
-
-function shortAddress(address: string): string {
-  return address.length > 12 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address
-}
-
-function TapeoutCheckRow({ check }: { check?: TapeoutCheckView }) {
-  // A disabled or skipped check makes no claim, so it earns no row.
-  if (!check || check.status === 'disabled' || check.status === 'not_eligible') return null
-
-  const subject = `Processor ${shortAddress(check.processor)} · circuit ${check.circuitId}`
-  const levelLine =
-    check.windLevel !== null && check.alertLevel !== null
-      ? `Wind level ${check.windLevel} against alert level ${check.alertLevel}.`
-      : null
-
-  if (check.status === 'disagreement') {
-    return (
-      <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/5 px-4 py-3">
-        <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <AlertTriangle aria-hidden="true" className="size-4 text-amber-500" />
-          The X Layer circuit disagreed
-        </p>
-        <p className="mt-1.5 text-xs leading-relaxed text-fog">
-          A read-only evaluation returned {check.circuitOutput === 1 ? 'alert' : 'no alert'}, while
-          ClimaGuard&apos;s local rule says{' '}
-          {check.localDecision === null ? '—' : check.localDecision ? 'alert' : 'no alert'}. The
-          local assessment stands; this is a signal that the encoding or the circuit needs
-          attention.{' '}
-          {levelLine}
-        </p>
-        <p className="mt-1 text-[0.7rem] leading-relaxed text-haze">
-          {subject}
-          {check.blockNumber !== null ? ` · block ${check.blockNumber}` : ''}
-        </p>
-      </div>
-    )
-  }
-
-  if (check.status === 'unavailable') {
-    return (
-      <div className="mt-4 rounded-2xl border border-hairline bg-veil px-4 py-3">
-        <p className="text-sm font-medium text-foreground">X Layer check not completed</p>
-        <p className="mt-1.5 text-xs leading-relaxed text-fog">
-          {tapeoutReasons[check.reason ?? ''] ?? 'The check could not run'}. The wind verdict above
-          is unaffected — it comes from ClimaGuard&apos;s own deterministic assessment.
-        </p>
-        <p className="mt-1 text-[0.7rem] leading-relaxed text-haze">
-          {subject} · read-only evaluation, no transaction sent
-        </p>
-      </div>
-    )
-  }
-
-  return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hairline bg-veil px-4 py-3">
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-          <Gauge aria-hidden="true" className="size-4 text-haze" />
-          X Layer check agreed
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-fog">
-          {levelLine} The circuit independently compares the encoded wind-risk level rather than
-          rounding km/h, so it confirms the threshold boundary, not the forecast itself.
-        </p>
-        <p className="mt-1 text-[0.7rem] leading-relaxed text-haze">
-          {subject}
-          {check.blockNumber !== null ? ` · block ${check.blockNumber}` : ''}
-          {identitySuffix(check)} · read-only evaluation, no transaction sent
-        </p>
-      </div>
-      <Badge variant="outline">Same answer</Badge>
-    </div>
   )
 }
 
