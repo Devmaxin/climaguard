@@ -10,8 +10,8 @@ import {
 const howItWorks = productNavigation[0]
 const useCases = productNavigation[1]
 const overview = utilityNavigation[0]
-const designSystem = utilityNavigation[1]
-const receipts = utilityNavigation[2]
+const architecture = utilityNavigation[1]
+const tapeoutVerification = utilityNavigation[2]
 
 describe('navigation active state', () => {
   it('does not mark both homepage hash links current on the bare homepage', () => {
@@ -49,8 +49,13 @@ describe('navigation active state', () => {
 
   it('keeps non-hash utility routes active only on their own path', () => {
     assert.equal(isNavigationItemActive(overview, { pathname: '/', hash: '' }), true)
-    assert.equal(isNavigationItemActive(designSystem, { pathname: '/system', hash: '' }), true)
-    assert.equal(isNavigationItemActive(receipts, { pathname: '/receipts', hash: '' }), true)
-    assert.equal(isNavigationItemActive(designSystem, { pathname: '/receipts', hash: '' }), false)
+    assert.equal(isNavigationItemActive(architecture, { pathname: '/system', hash: '' }), true)
+    assert.equal(isNavigationItemActive(tapeoutVerification, { pathname: '/receipts', hash: '' }), true)
+    assert.equal(isNavigationItemActive(architecture, { pathname: '/receipts', hash: '' }), false)
+  })
+
+  it('uses the public product labels for the utility routes', () => {
+    assert.equal(architecture.label, 'Architecture')
+    assert.equal(tapeoutVerification.label, 'TapeOut Verification')
   })
 })

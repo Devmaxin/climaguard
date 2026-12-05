@@ -11,8 +11,8 @@ export const productNavigation: NavigationItem[] = [
 
 export const utilityNavigation: NavigationItem[] = [
   { label: 'Overview', to: '/', end: true },
-  { label: 'Design system', to: '/system' },
-  { label: 'Receipts', to: '/receipts' },
+  { label: 'Architecture', to: '/system' },
+  { label: 'TapeOut Verification', to: '/receipts' },
 ]
 
 export type NavigationLocation = {

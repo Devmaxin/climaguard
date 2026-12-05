@@ -56,6 +56,11 @@ const MARKER_RADIUS = 1.018
 const IDLE_ROTATION_RAD_PER_SECOND = 0.04
 const IDLE_RESUME_DELAY_MS = 2000
 
+// A frame can be evaluated a fraction of a millisecond before the idle
+// threshold. When that happens, retry soon rather than spinning on rAF or
+// stopping forever.
+const IDLE_RETRY_FLOOR_MS = 250
+
 const landVertexShader = `
   uniform float uSize;
   uniform float uScale;
@@ -363,7 +368,9 @@ function GlobeCanvas({
     const markerScreens = cities.map(() => ({ x: 0, y: 0, visible: false }))
 
     let idleYaw = 0
-    let lastInteractionAt = performance.now()
+    // There has been no direct interaction yet, so the globe may drift as soon
+    // as it is visible instead of waiting two seconds after mount.
+    let lastInteractionAt = performance.now() - IDLE_RESUME_DELAY_MS
     let idleResumeTimer: number | null = null
 
     const clearIdleResume = () => {
@@ -471,16 +478,15 @@ function GlobeCanvas({
       if (disposed || !visible || reducedMotion || dragging) return
 
       const remaining = IDLE_RESUME_DELAY_MS - (performance.now() - lastInteractionAt)
-      if (remaining <= 0) {
-        schedule()
-        return
-      }
 
+      // Never schedule a zero-delay retry: a frame that lands just before the
+      // threshold would otherwise re-arm instantly and burn frames. A small
+      // floor is imperceptible and guarantees the clock advances past it.
       idleResumeTimer = window.setTimeout(() => {
         idleResumeTimer = null
         if (disposed || !visible || reducedMotion || dragging) return
         schedule()
-      }, remaining)
+      }, Math.max(remaining, IDLE_RETRY_FLOOR_MS))
     }
 
     const start = () => {
@@ -516,12 +522,17 @@ function GlobeCanvas({
       renderFrame(delta)
 
       const target = targetAngles()
-      if (
-        idle ||
+      const cameraMoving =
         Math.abs(currentYaw - target.yaw) > 0.0001 ||
         Math.abs(currentPitch - target.pitch) > 0.0001
-      ) {
+
+      if (idle || cameraMoving) {
         schedule()
+      } else {
+        // The camera has settled but the idle threshold was not met on this
+        // frame. Rearm instead of stopping forever: a resume timeout racing an
+        // already-queued frame is exactly how the old loop died.
+        scheduleIdleResume()
       }
     }
 
@@ -653,6 +664,18 @@ function GlobeCanvas({
       }
     }
 
+    // RequestAnimationFrame already pauses in a hidden tab, but stopping the
+    // loop explicitly also clears the idle timer so no work is queued while the
+    // tab is in the background. Resuming re-evaluates visibility first.
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        stop()
+        return
+      }
+
+      if (visible) start()
+    }
+
     selectCityRef.current = (cityKey) => {
       cities.forEach((city, index) => {
         const selected = city.key === cityKey
@@ -723,6 +746,7 @@ function GlobeCanvas({
     frame.addEventListener('pointerup', endDrag)
     frame.addEventListener('pointercancel', endDrag)
     window.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('visibilitychange', onVisibilityChange)
     reducedQuery.addEventListener('change', onReducedMotionChange)
 
     resize()
@@ -737,6 +761,7 @@ function GlobeCanvas({
       observer.disconnect()
       resizeObserver.disconnect()
       reducedQuery.removeEventListener('change', onReducedMotionChange)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
       frame.removeEventListener('pointerdown', onPointerDown)
       frame.removeEventListener('pointermove', onPointerMove)

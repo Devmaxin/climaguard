@@ -59,7 +59,7 @@ const TAPEOUT_REPRODUCTION_COMMANDS = [
 ].join('\n\n')
 
 function DesignSystemPage() {
-  useDocumentTitle('Design system')
+  useDocumentTitle('Architecture')
   const { theme } = useTheme()
 
   return (
@@ -67,32 +67,36 @@ function DesignSystemPage() {
       <section className="border-b border-hairline pb-12 pt-12 sm:pb-16 sm:pt-16">
         <Container>
           <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
+            <div className="max-w-3xl">
               <Badge
                 variant="outline"
                 className="uppercase tracking-[0.16em]"
               >
-                Design system
+                Architecture
               </Badge>
               <h1 className="mt-5 text-4xl leading-[1.02] sm:text-5xl">
-                Foundation, made visible.
+                How ClimaGuard works.
               </h1>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-fog sm:text-base">
-                The shared language for ClimaGuard: a midnight canvas, two
-                typefaces and a small set of signal colors with one job each.
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-fog sm:text-base">
+                Climate data becomes a deterministic risk assessment, practical
+                guidance and an independently checked threshold comparison through
+                TapeOut on X Layer.
               </p>
             </div>
-            <Button asChild variant="ghost" size="sm" className="w-fit">
-              <Link to="/">
-                <ArrowLeft aria-hidden="true" />
-                Back to overview
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="ghost" size="sm" className="w-fit">
+                <Link to="/receipts">TapeOut Verification</Link>
+              </Button>
+              <Button asChild variant="ghost" size="sm" className="w-fit">
+                <Link to="/">
+                  <ArrowLeft aria-hidden="true" />
+                  Back to overview
+                </Link>
+              </Button>
+            </div>
           </div>
         </Container>
       </section>
-
-      <FoundationStatus />
 
       <section
         aria-labelledby="architecture-heading"
@@ -101,9 +105,9 @@ function DesignSystemPage() {
         <Container>
           <SectionHeading
             id="architecture-heading"
-            eyebrow="Architecture"
-            title="How ClimaGuard works."
-            description="ClimaGuard combines climate-risk assessment with optional logic verification through TapeOut on X Layer, which runs only when enabled."
+            eyebrow="System overview"
+            title="Architecture overview"
+            description="Stored ECMWF forecasts become a deterministic wind-risk assessment, practical guidance and an independently checked threshold comparison."
           />
 
           <div className="mt-10 grid gap-6 lg:grid-cols-2">
@@ -141,14 +145,14 @@ function DesignSystemPage() {
                 TapeOut
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-fog">
-                Provides the circuit-processing and evaluation mechanism. When
-                enabled, it executes the selected circuit and returns its output
-                for comparison.
+                Provides the circuit-processing and evaluation mechanism. It
+                executes the selected circuit and returns its output for
+                comparison.
               </p>
               <ul className="mt-4 space-y-2 text-xs leading-relaxed text-fog">
                 <li className="flex items-start gap-2">
                   <Cpu aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
-                  <span>When enabled, executes the TapeOut comparator circuit (Atropyle #440)</span>
+                  <span>Executes the TapeOut comparator circuit (Atropyle #440)</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Cpu aria-hidden="true" className="size-3.5 text-cyan-ink shrink-0" strokeWidth={1.75} />
@@ -163,9 +167,9 @@ function DesignSystemPage() {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-fog">
                 Hosts the relevant TapeOut processor contract on X Layer Mainnet.
-                When enabled, provides the blockchain infrastructure through
-                which the circuit evaluation is requested and executed via
-                read-only <code>eth_call</code>.
+                It provides the blockchain infrastructure through which the
+                circuit evaluation is requested and executed via read-only{' '}
+                <code>eth_call</code>.
               </p>
               <ul className="mt-4 space-y-2 text-xs leading-relaxed text-fog">
                 <li className="flex items-start gap-2">
@@ -391,9 +395,9 @@ function DesignSystemPage() {
               </div>
 
               <p className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-xs leading-relaxed text-fog">
-                <strong className="text-foreground">Optional, off by default.</strong>{' '}
-                This preview does not currently show a per-brief live TapeOut
-                evaluation. This verifies only the threshold comparison, not the
+                <strong className="text-foreground">Read-only by design.</strong>{' '}
+                The live per-assessment result appears in Decision Verification on
+                the dashboard. This verifies only the threshold comparison, not the
                 forecast, forecast authenticity or the entire risk model.
               </p>
             </section>
@@ -404,7 +408,7 @@ function DesignSystemPage() {
                 What this check covers
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-fog">
-                When enabled, the TapeOut check verifies the <strong>threshold comparison only</strong> — whether the
+                The TapeOut check verifies the <strong>threshold comparison only</strong> — whether the
                 forecast wind level meets the alert threshold. It does <strong>not</strong> verify the
                 entire forecasting pipeline, the forecast authenticity, the risk engine's other
                 logic, or any hazard beyond wind. The deterministic assessment remains the
@@ -414,6 +418,33 @@ function DesignSystemPage() {
           </div>
         </Container>
       </section>
+
+      <details className="group border-t border-hairline">
+        <summary className="cursor-pointer list-none py-10 marker:content-none sm:py-12 [&::-webkit-details-marker]:hidden">
+          <Container>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-2xl">
+                <Badge variant="outline" className="uppercase tracking-[0.16em]">
+                  Design reference
+                </Badge>
+                <h2 className="mt-4 font-display text-3xl tracking-tight sm:text-4xl">
+                  Foundation, made visible.
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-fog">
+                  The shared tokens, typography, primitives and accessibility
+                  commitments behind the product. Open this reference when you need
+                  the design details; the architecture above is the primary view.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-hairline px-3 py-1.5 text-[0.62rem] uppercase tracking-[0.14em] text-haze">
+                <Layers aria-hidden="true" className="size-3.5" />
+                Expand
+              </span>
+            </div>
+          </Container>
+        </summary>
+
+        <FoundationStatus />
 
       <section
         aria-labelledby="palette-heading"
@@ -656,6 +687,7 @@ function DesignSystemPage() {
           </div>
         </Container>
       </section>
+      </details>
     </>
   )
 }

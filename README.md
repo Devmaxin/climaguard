@@ -108,16 +108,15 @@ Properties that matter:
   pinned to plus the block the circuit's identity was checked at.
 
 Full detail, including how the encoding and the 256-input verification work:
-[TapeOut cross-check](docs/policy/climaguard-tapeout-crosscheck.md). The open
-eligibility question for event organisers is drafted in
-[organiser question](docs/policy/tapeout-organiser-question.md).
+[TapeOut cross-check](docs/policy/climaguard-tapeout-crosscheck.md).
 
 **The receipt contract is a separate, undeployed feature.** The Solidity
 contract and the relayer function exist in the repository, but no ClimaGuard
 circuit or receipt contract has been deployed, the receipt tables are not in the
 production database, and the relayer function is not deployed. The `/receipts`
-page is a **preview**: it renders clearly labelled fixture data and states on the
-page that nothing has been deployed.
+page is the public **TapeOut Verification** explainer: it documents the live
+read-only circuit check and states plainly that permanent receipt recording is
+not deployed.
 
 ---
 
@@ -134,8 +133,8 @@ page that nothing has been deployed.
 - ECMWF ingestion: scheduled workflow, unit tests, durable run log
 - Public landing page with a city explorer over stored forecasts, and an
   interactive Beaufort explorer
-- Read-only TapeOut cross-check against X Layer (opt-in)
-- Read-only receipt viewer UI, in fixture/preview mode
+- Read-only TapeOut cross-check against X Layer Mainnet
+- Public TapeOut Verification page with live integration details and reproduction steps
 
 **Planned, not live**
 
@@ -196,9 +195,9 @@ src/
 │  ├─ app/                  # Dashboard shell, dashboard/ components, brief card
 │  ├─ auth/                 # Sign-in, sign-up, guards, layout
 │  ├─ onboarding/           # Location · mode · preferences steps
-│  ├─ receipts/             # Read-only receipt viewer (fixture mode)
+│  ├─ receipts/             # /receipts TapeOut Verification page
 │  ├─ home/                 # Landing page, globe, Beaufort explorer, sections
-│  ├─ design-system/        # /system reference page
+│  ├─ design-system/        # /system architecture + design reference
 │  ├─ errors/ not-found/
 ├─ hooks/  lib/             # account · auth · brief · climate · risk · geo · globe
 └─ styles/globals.css       # Theme tokens (dark + light), base layer
@@ -213,7 +212,7 @@ supabase/
 
 contracts/                  # Foundry: ClimaGuardReceipt + TapeOut compatibility tests
 ingest/                     # Python ECMWF ingestion job + unit tests
-docs/policy/                # Wind alert policy · TapeOut cross-check · organiser question
+docs/policy/                # Wind alert policy · TapeOut cross-check
 .github/workflows/          # ingest-climate.yml · ci.yml
 ```
 
@@ -222,8 +221,8 @@ docs/policy/                # Wind alert policy · TapeOut cross-check · organi
 | Route | Access | Purpose |
 | --- | --- | --- |
 | `/` | Public | Landing page, city explorer over stored forecasts |
-| `/system` | Public | Design-system reference |
-| `/receipts` | Public | Read-only receipt viewer (fixture preview) |
+| `/system` | Public | Architecture overview and design reference |
+| `/receipts` | Public | TapeOut Verification — read-only X Layer integration |
 | `/login`, `/signup` | Public | Authentication |
 | `/onboarding` | Signed in | Location, mode and preferences |
 | `/app` | Signed in + onboarded | Dashboard and Daily Brief |
@@ -279,7 +278,8 @@ The live TapeOut test is the only suite that leaves the machine; it performs
 
 **Browser build** — `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optionally
 `VITE_CLIMAGUARD_RECEIPT_CONTRACT`, `VITE_CLIMAGUARD_RECEIPT_PROCESSOR`,
-`VITE_CLIMAGUARD_RECEIPT_RPC_URL` (only for the undeployed receipt viewer).
+`VITE_CLIMAGUARD_RECEIPT_RPC_URL` (reserved for the undeployed receipt contract;
+the public TapeOut Verification page does not require them).
 
 **`daily-brief` Edge Function** — `APP_ORIGIN` (exact allowed browser origin;
 falls back to `*`, which is for local development only), `GROQ_API_KEY` and
@@ -336,7 +336,6 @@ full WCAG conformance.
 
 - [Wind alert policy v1](docs/policy/climaguard-wind-alert-v1.md) — thresholds, what is in and out of scope
 - [TapeOut cross-check](docs/policy/climaguard-tapeout-crosscheck.md) — circuit, encoding, budget, cache
-- [TapeOut organiser question](docs/policy/tapeout-organiser-question.md) — eligibility of a read-only integration
 - [Supabase operations](supabase/README.md) — migrations, safety rules, conventions
 - [Receipt relayer](supabase/functions/record-receipt/README.md) — written and tested, not deployed
 - [Contracts](contracts/README.md) — receipt contract and TapeOut compatibility suite
